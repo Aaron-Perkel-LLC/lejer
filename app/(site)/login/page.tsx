@@ -31,7 +31,10 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
   const next = safeNext(one(sp.next));
   // Already signed in: "Sign in" goes straight to the household, like any app's. Not on the
   // code step, which someone signing in as another address reaches from the site's form.
-  const user = step === "code" ? null : await getSessionUser();
+  // Nor with ?add=1: the operator's "Add account", signing in to a second account while keeping
+  // this one (lib/account-switch.ts).
+  const adding = one(sp.add) === "1";
+  const user = step === "code" || adding ? null : await getSessionUser();
   if (user) redirect(next !== "/" ? next : await homePath(user));
 
   const flash = err && (
@@ -39,7 +42,7 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
       {ERRORS[err] ?? "Something went wrong."}
     </p>
   );
-  const restart = `/login?${new URLSearchParams({ ...(email ? { email } : {}), ...(next !== "/" ? { next } : {}) })}`;
+  const restart = `/login?${new URLSearchParams({ ...(email ? { email } : {}), ...(next !== "/" ? { next } : {}), ...(adding ? { add: "1" } : {}) })}`;
 
   // The site's own look (DESIGN.md "Public Site"): most sign-ins start at the home page's form,
   // so the code step carries on from it rather than switching to a household theme.
@@ -84,13 +87,18 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
         </>
       ) : (
         <>
-          <span className="s-key">Sign in or sign up</span>
+          <span className="s-key">{adding ? "Add an account" : "Sign in or sign up"}</span>
           <h1 className="s-h1">Sign in to {BRAND.name}.</h1>
-          <p className="s-lede">New or returning, we&apos;ll email you a 6-digit code.</p>
+          <p className="s-lede">
+            {adding
+              ? "Sign in to your household account too. You'll stay signed in to this one and can switch between them from the menu."
+              : "New or returning, we'll email you a 6-digit code."}
+          </p>
           <form action={requestCode} className="s-login-form">
             {flash}
             <label className="s-label" htmlFor="email">Email</label>
             <input type="hidden" name="next" value={next} />
+            {adding && <input type="hidden" name="add" value="1" />}
             <input
               className="s-input"
               type="email"

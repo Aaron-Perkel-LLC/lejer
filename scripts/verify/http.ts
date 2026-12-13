@@ -381,9 +381,45 @@ async function gatedSuite(r: Results, owner: Sql, server: Server, id: (file: str
     if (!opCode) await new Promise((x) => setTimeout(x, 200));
   }
   r.check("the code was printed", opCode.length === 6);
-  res = await loginForm("submitCode", { email: who.operator.email, code: opCode, next: G() });
-  r.check("verified → /admin, ignoring next=, with a session", (res.headers.get("location") ?? "").endsWith("/admin") && (res.headers.get("set-cookie") ?? "").startsWith(`${SESSION_COOKIE}=`), res.headers.get("location"));
+  // Signed in to the household account on this browser already: the operator's "Add account".
+  res = await formPost("/login", id("app/(site)/login/actions.ts", "submitCode"), { email: who.operator.email, code: opCode, next: G() }, gMember);
+  const jar = (x: Response) => new Map(x.headers.getSetCookie().map((c) => c.split(";")[0].split("=")).map(([k, ...v]) => [k, v.join("=")] as const));
+  const set = jar(res);
+  r.check("verified → /admin, ignoring next=, with a session", (res.headers.get("location") ?? "").endsWith("/admin") && !!set.get(SESSION_COOKIE), res.headers.get("location"));
   r.check("…and the pending invite is still not accepted", (await joined()) === null);
+
+  r.section("http: switching between the operator and the household account (lib/account-switch.ts)");
+  const OTHER = BRAND.cookies.otherSession;
+  r.check("signing in as the operator over the household session keeps that session as the other account", !!set.get(OTHER), [...set.keys()]);
+  const both = (x: Map<string, string>) => `${SESSION_COOKIE}=${x.get(SESSION_COOKIE)}; ${OTHER}=${x.get(OTHER)}`;
+  const opBoth = both(set);
+  pg = await page("/admin", opBoth);
+  r.check("/admin offers \"Switch to\" the household address", pg.status === 200 && pg.html.includes(`Switch to ${memberEmail}`), pg.status);
+  pg = await page("/admin", op);
+  r.check("…and without one kept, \"Add account\" to /login?add=1", pg.html.includes('href="/login?add=1"') && !pg.html.includes("Switch to"));
+  pg = await page("/login?add=1", op);
+  r.check("/login?add=1 shows the email step to a signed-in operator instead of redirecting", pg.status === 200 && pg.html.includes('name="add" value="1"'), pg.status);
+  res = await formPost("/admin", id("app/(site)/login/actions.ts", "switchAccount"), {}, opBoth);
+  const toMember = jar(res);
+  r.check("Switch → the household account, no code (→ /login, which sends a member home)", res.status === 303 && loc(res).pathname === "/login" && !!toMember.get(SESSION_COOKIE) && !!toMember.get(OTHER), `${res.status} ${res.headers.get("location")}`);
+  const memberBoth = both(toMember);
+  const home = await get("/login", memberBoth);
+  r.check("…signed in as the member: /login sends them to their household", home.status === 307 && loc(home).pathname !== "/admin" && loc(home).pathname !== "/login", `${home.status} ${home.headers.get("location")}`);
+  pg = await page(G(), memberBoth);
+  r.check("…whose menu offers \"Switch to admin\"", pg.status === 200 && pg.html.includes("Switch to admin"), pg.status);
+  pg = await page(G(), gMember);
+  r.check("(control) the member's menu without a kept operator has no switch", pg.status === 200 && !pg.html.includes("Switch to admin"), pg.status);
+  const adminAsMember = await get("/admin", memberBoth);
+  r.check("…and /admin is not found for the member session", adminAsMember.status === 404, adminAsMember.status);
+  res = await formPost(G(), id("app/(site)/login/actions.ts", "switchAccount"), {}, memberBoth);
+  const backToOp = jar(res);
+  r.check("Switch back → /admin as the operator", res.status === 303 && loc(res).pathname === "/admin" && (await page("/admin", both(backToOp))).status === 200, `${res.status} ${res.headers.get("location")}`);
+  // Two ordinary accounts never pair: the other cookie only ever names an operator pair.
+  const adminOther = jar(await formPost("/admin", id("app/(site)/login/actions.ts", "switchAccount"), {}, `${gAdmin}; ${OTHER}=${set.get(OTHER)}`));
+  r.check("a kept member account doesn't switch from another member's session", !adminOther.get(SESSION_COOKIE), [...adminOther.keys()]);
+  res = await formPost("/admin", id("app/(site)/login/actions.ts", "signOut"), {}, opBoth);
+  const out = jar(res);
+  r.check("Sign out clears both accounts", out.has(SESSION_COOKIE) && !out.get(SESSION_COOKIE) && out.has(OTHER) && !out.get(OTHER), [...out.entries()]);
 }
 
 async function suite(r: Results, owner: Sql, server: Server, id: (file: string, name: string) => string) {

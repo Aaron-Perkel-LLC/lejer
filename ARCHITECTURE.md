@@ -534,6 +534,20 @@ pending invite stays unaccepted, `/new` creates nothing, the invite is refused, 
 user still opens `/households`. The same address is in Preview's env too, so previews behave
 like production.
 
+**Switching to the operator account (decided 2026-12-13).** Operator-only means whoever runs
+the site has two accounts, and signing out and in between them was the daily cost. So
+`lib/account-switch.ts` keeps both on one browser: "Add account" in the operator header opens
+`/login?add=1` (the email step, shown to a signed-in visitor), and `submitCode`, signing in over
+a session of a different user, keeps that session in a second cookie (`BRAND.cookies.otherSession`)
+when exactly one of the two is an operator; any other sign-in as a new address drops a kept one,
+so two ordinary accounts never pair. The cookie is `{ uid, email }` signed with the session key
+under its own audience (`other-session`), so neither cookie is ever accepted as the other; the
+email labels "Switch to …" with no query. `switchAccount` swaps the two cookies (both reissued,
+so switching keeps them alive), re-checking the pair against `SUPERADMIN_EMAILS` and the users
+table first. The operator header shows "Switch to {address}"; the household's name menu and the
+site footer show "Switch to admin". Sign out clears both. The operator stays out of every
+household; the household account never sees `/admin`. The `http` suite drives it.
+
 **The operator's writes (decided 2026-10-13).** Two, both in `lib/admin.ts`, both behind a
 disclosure on the page that asks for the record's own key typed back, both refusing with an
 `ActionError` the page shows, and neither a new owner-role call site:

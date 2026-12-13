@@ -3,7 +3,7 @@ import Link from "next/link";
 import DeletionBanner from "@/app/components/DeletionBanner";
 import LegalLine from "@/app/components/LegalLine";
 import Nav from "@/app/components/Nav";
-import { signOut } from "@/app/(site)/login/actions";
+import { signOut, switchAccount } from "@/app/(site)/login/actions";
 import { themeFaces } from "@/app/theme-fonts";
 import { BRAND } from "@/lib/brand";
 import { STATEMENT_DARK, THEME_COLORS } from "@/lib/theme-tokens";
@@ -42,7 +42,20 @@ export function appViewport(ctx: Ctx | null): Viewport {
 
 // The shell opens no transaction of its own: the layout hands it the session's households
 // (getMyHouseholds, from the one session load every page shares).
-export default async function AppShell({ ctx, user, households, children }: { ctx: Ctx | null; user: User | null; households: MyHousehold[]; children: React.ReactNode }) {
+export default async function AppShell({
+  ctx,
+  user,
+  households,
+  canSwitchToAdmin = false,
+  children,
+}: {
+  ctx: Ctx | null;
+  user: User | null;
+  households: MyHousehold[];
+  /** The operator's admin account is kept on this browser (lib/account-switch.ts). */
+  canSwitchToAdmin?: boolean;
+  children: React.ReactNode;
+}) {
   // The household's sections; the name menu carries the person's own pages. Without a ctx
   // (a slug the viewer isn't in) there are no sections and the wordmark goes to the site.
   const links = ctx ? navLinks(ctx) : [];
@@ -68,6 +81,7 @@ export default async function AppShell({ ctx, user, households, children }: { ct
           demo={ctx?.demo ?? false}
           user={user && { name: user.name, email: user.email }}
           signOut={signOut}
+          switchAccount={canSwitchToAdmin ? switchAccount : null}
         />
         {ctx?.demo && (
           <div className="border-b border-line-soft bg-accent-soft px-4 py-2 text-center text-sm">

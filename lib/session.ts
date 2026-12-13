@@ -24,7 +24,8 @@ export function devBypass(): { email: string; slug: string } | null {
   return { email, slug };
 }
 
-function secretKey(): Uint8Array {
+/** The HS256 key for the session and the other-account cookie (lib/account-switch.ts). */
+export function secretKey(): Uint8Array {
   const secret = process.env.SESSION_SECRET;
   if (!secret) throw new Error("SESSION_SECRET is not set");
   return new TextEncoder().encode(secret);
@@ -80,4 +81,5 @@ export async function endSession(): Promise<void> {
   const jar = await cookies();
   jar.delete(SESSION_COOKIE);
   jar.delete(HOUSEHOLD_COOKIE);
+  jar.delete(BRAND.cookies.otherSession); // signing out signs out of both accounts (lib/account-switch.ts)
 }
