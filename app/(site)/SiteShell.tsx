@@ -60,7 +60,7 @@ export default function SiteShell({
                   {otherAccount ? (
                     <form action={switchAccount}>
                       <button type="submit" className="s-link" title="Switch accounts without signing out">
-                        Switch to {otherAccount}
+                        {`Switch to ${otherAccount}`}
                       </button>
                     </form>
                   ) : (
