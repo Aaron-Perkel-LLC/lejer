@@ -30,6 +30,8 @@ export const BRAND = {
   notifyFrom: `notify@${DOMAIN}`,
   cookies: {
     session: `${COOKIE_PREFIX}_session`,
+    /** The operator's other account, for one-click switching (lib/account-switch.ts). A credential. */
+    otherSession: `${COOKIE_PREFIX}_session_other`,
     /** Not a credential: the last household opened, so "Sign in" knows where to go. */
     household: `${COOKIE_PREFIX}_household`,
   },

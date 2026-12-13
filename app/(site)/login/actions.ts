@@ -14,6 +14,7 @@ import { sendMail } from "@/lib/mail";
 import { householdPath } from "@/lib/paths";
 import { endSession, startSession } from "@/lib/session";
 import { ADMIN_PATH, isSuperadmin } from "@/lib/superadmin";
+import { rememberPreviousAccount, swapAccounts } from "@/lib/account-switch";
 import type { User } from "@/lib/types";
 import { BRAND } from "@/lib/brand";
 
@@ -31,12 +32,13 @@ function placeholderName(email: string): string {
 /** Step 1: email a one-time code. Unknown addresses get one too (anyone can sign up). */
 export async function requestCode(formData: FormData): Promise<void> {
   const next = safeNext(formData.get("next"));
+  const add: Record<string, string> = formData.get("add") === "1" ? { add: "1" } : {}; // "Add account": a typo stays on the form
   const raw = String(formData.get("email") ?? "").trim();
   const email = normalizeEmail(raw);
-  if (!email) redirect(loginUrl({ err: "bad-email", email: raw, next }));
+  if (!email) redirect(loginUrl({ ...add, err: "bad-email", email: raw, next }));
   // The launch gate, before anything is written or sent: a refused address costs no code and
   // nothing of the Resend budget.
-  if (!signinAllowed(email)) redirect(loginUrl({ err: "not-open", email, next }));
+  if (!signinAllowed(email)) redirect(loginUrl({ ...add, err: "not-open", email, next }));
 
   const ipHash = hashIp((await headers()).get("x-forwarded-for"));
   const { created, name } = await withUser(null, async (tx) => ({
@@ -44,7 +46,7 @@ export async function requestCode(formData: FormData): Promise<void> {
     name: (await getUserByEmail(tx, email))?.name ?? null,
   }));
   if (created.kind === "rate-limited" || created.kind === "daily-cap") {
-    redirect(loginUrl({ err: created.kind, email, next }));
+    redirect(loginUrl({ ...add, err: created.kind, email, next }));
   }
 
   if (created.kind === "created") {
@@ -56,7 +58,7 @@ export async function requestCode(formData: FormData): Promise<void> {
     });
     if (!sent) {
       await withUser(null, (tx) => deleteLoginCode(tx, created.id));
-      redirect(loginUrl({ err: "send-failed", email, next }));
+      redirect(loginUrl({ ...add, err: "send-failed", email, next }));
     }
   }
   // "recent" falls through: a code sent seconds ago answers this request too.
@@ -82,6 +84,8 @@ export async function submitCode(formData: FormData): Promise<void> {
   if (result === "expired") redirect(loginUrl({ err: "expired", email, next }));
   const user = result;
 
+  await rememberPreviousAccount(user); // an operator's other account, for "Switch to …"
+
   // An operator account lands on /admin, whatever next= says, and accepts no invite.
   if (isSuperadmin(user)) {
     await startSession(user.id);
@@ -105,6 +109,13 @@ export async function submitCode(formData: FormData): Promise<void> {
   // Otherwise the newest invite if there is one, else the household opened last (homePath).
   const invited = pending.at(-1);
   redirect(invited ? householdPath({ slug: invited.slug }) : await homePath(user));
+}
+
+/** "Switch to …": swap to the operator's other account (lib/account-switch.ts), no code. */
+export async function switchAccount(): Promise<void> {
+  const user = await swapAccounts();
+  if (!user) redirect("/login");
+  redirect(isSuperadmin(user) ? ADMIN_PATH : "/login"); // /login sends a signed-in member home (homePath)
 }
 
 /** Back to the public site, signed out. */

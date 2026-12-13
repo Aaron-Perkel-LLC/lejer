@@ -172,7 +172,10 @@ Env lives in `.env.local` (see `.env.example`). Keys:
   `/new`, `/households` and every household page redirect there (`requireMemberUser()`,
   `requireUser()`); `accept()` in `lib/context.ts` never gives one a ctx, so a pending invite
   is never accepted; `inviteMember`/`resendInvite` refuse the address ("runs the site"). Their
-  pages wear SiteShell's operator header (wordmark, Admin, Sign out). Set in Production and
+  pages wear SiteShell's operator header (wordmark, Admin, Switch to / Add account, Sign out).
+  **Switching** (`lib/account-switch.ts`): signing in as the operator over a household account
+  (or the reverse) keeps the earlier session in `BRAND.cookies.otherSession`, and "Switch to …"
+  swaps the two without a code; only an operator pair is ever kept, and Sign out clears both. Set in Production and
   Preview (2026-10-13); unset locally unless you're working on the page.
 - `APP_DEV_USER` + `APP_DEV_HOUSEHOLD` — bypass login as that email (both must be set); the
   slug is where "Sign in" lands, while pages still show the household their URL names.

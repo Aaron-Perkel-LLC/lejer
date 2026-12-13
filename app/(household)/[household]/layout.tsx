@@ -4,6 +4,7 @@ import { baseMetadata } from "@/app/metadata";
 import { redirect } from "next/navigation";
 import { getCtx, getMyHouseholds, getSessionUser } from "@/lib/context";
 import { ADMIN_PATH, isSuperadmin } from "@/lib/superadmin";
+import { getOtherAccount } from "@/lib/account-switch";
 
 // Root layout for one household's pages, /{slug}/…, themed by that household. A root layout
 // under the [household] segment re-renders when the slug changes, so moving between households
@@ -21,8 +22,9 @@ export default async function HouseholdLayout({ children }: LayoutProps<"/[house
   // goes out as a real 307: the page itself streams under loading.tsx, where a redirect() is
   // already a 200 with the redirect in the body.
   if (user && isSuperadmin(user)) redirect(ADMIN_PATH);
+  const other = await getOtherAccount(user); // the operator's admin account, for "Switch to admin"
   return (
-    <AppShell ctx={ctx} user={user} households={households}>
+    <AppShell ctx={ctx} user={user} households={households} canSwitchToAdmin={!!other}>
       {children}
     </AppShell>
   );

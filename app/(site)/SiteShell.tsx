@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { signOut } from "@/app/(site)/login/actions";
+import { signOut, switchAccount } from "@/app/(site)/login/actions";
 import { archivo, martian } from "@/app/site-fonts";
 import LegalLine from "@/app/components/LegalLine";
 import { BRAND } from "@/lib/brand";
@@ -26,6 +26,7 @@ export default function SiteShell({
   home,
   back = null,
   operator = false,
+  otherAccount = null,
   children,
 }: {
   /** The signed-in person, if any. */
@@ -36,6 +37,8 @@ export default function SiteShell({
   back?: { name: string; href: string } | null;
   /** An operator account on its pages (/admin): wordmark, "Admin", Sign out, and nothing of a household's. */
   operator?: boolean;
+  /** The operator's other account, if one is kept (lib/account-switch.ts): "Switch to …" swaps to it. */
+  otherAccount?: string | null;
   children: React.ReactNode;
 }) {
   // While the launch gate is on, the page links and the demo are gone from header and footer;
@@ -54,6 +57,18 @@ export default function SiteShell({
               {operator ? (
                 <div className="s-header-actions s-header-operator">
                   <span className="s-key">Admin</span>
+                  {otherAccount ? (
+                    <form action={switchAccount}>
+                      <button type="submit" className="s-link" title="Switch accounts without signing out">
+                        {`Switch to ${otherAccount}`}
+                      </button>
+                    </form>
+                  ) : (
+                    /* Sign in to the household account too, keeping this one: then "Switch to" flips between them. */
+                    <Link className="s-link" href="/login?add=1">
+                      Add account
+                    </Link>
+                  )}
                   <form action={signOut}>
                     <button type="submit" className="s-link">
                       Sign out
@@ -120,6 +135,11 @@ export default function SiteShell({
                   <Link href="/login">Sign in</Link>
                 )}
                 {!gated && <Link href="/demo">Try the demo</Link>}
+                {user && otherAccount && (
+                  <form action={switchAccount}>
+                    <button type="submit">Switch to admin</button>
+                  </form>
+                )}
                 {user && (
                   <form action={signOut}>
                     <button type="submit">Sign out</button>

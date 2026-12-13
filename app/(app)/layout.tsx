@@ -3,6 +3,7 @@ import SiteShell from "@/app/(site)/SiteShell";
 import { baseMetadata } from "@/app/metadata";
 import { getSessionUser, homeHousehold, homePath } from "@/lib/context";
 import { isSuperadmin } from "@/lib/superadmin";
+import { getOtherAccount } from "@/lib/account-switch";
 
 // Root layout for the pages outside any household: /account, /households, /new. They wear the
 // public site's look (SiteShell, like /login), not a household theme: there is no household
@@ -22,8 +23,9 @@ export default async function AccountLayout({ children }: { children: React.Reac
   const user = await getSessionUser();
   const back = user ? await homeHousehold(user) : null;
   const operator = !!user && isSuperadmin(user);
+  const other = await getOtherAccount(user);
   return (
-    <SiteShell user={user} home={user ? await homePath(user) : null} back={back} operator={operator}>
+    <SiteShell user={user} home={user ? await homePath(user) : null} back={back} operator={operator} otherAccount={other?.email ?? null}>
       {children}
     </SiteShell>
   );

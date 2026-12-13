@@ -26,6 +26,8 @@ export interface NavProps {
   /** The signed-in person, for the name menu; null signed out (the demo). */
   user: { name: string; email: string } | null;
   signOut: () => Promise<void>;
+  /** "Switch to admin" (lib/account-switch.ts), when the operator's account is kept on this browser. */
+  switchAccount?: (() => Promise<void>) | null;
 }
 
 /** The name menu's links: the person's own pages, outside any household. */
@@ -34,7 +36,7 @@ const YOU_LINKS = [
   { href: "/households", label: "Your households" },
 ];
 
-export default function Nav({ brand, tagline, home, links, households, currentHouseholdId, demo, user, signOut }: NavProps) {
+export default function Nav({ brand, tagline, home, links, households, currentHouseholdId, demo, user, signOut, switchAccount = null }: NavProps) {
   const pathname = usePathname();
   // The dashboard is the household's own root, so it only matches exactly. Among the rest the
   // longest matching prefix wins, so Settings (/household/settings) doesn't also light Household.
@@ -130,7 +132,14 @@ export default function Nav({ brand, tagline, home, links, households, currentHo
                       {label}
                     </Link>
                   ))}
-                  <form action={signOut} className="mt-1 border-t border-line-soft pt-1">
+                  {switchAccount && (
+                    <form action={switchAccount} className="mt-1 border-t border-line-soft pt-1">
+                      <button type="submit" className="nav-dropdown-link">
+                        Switch to admin
+                      </button>
+                    </form>
+                  )}
+                  <form action={signOut} className={switchAccount ? "" : "mt-1 border-t border-line-soft pt-1"}>
                     <button type="submit" className="nav-dropdown-link text-ink-muted hover:text-ink">
                       Sign out
                     </button>
@@ -176,6 +185,13 @@ export default function Nav({ brand, tagline, home, links, households, currentHo
                         {label}
                       </Link>
                     ))}
+                    {switchAccount && (
+                      <form action={switchAccount}>
+                        <button type="submit" className="nav-menu-link cursor-pointer">
+                          Switch to admin
+                        </button>
+                      </form>
+                    )}
                     <form action={signOut}>
                       <button type="submit" className="nav-menu-link cursor-pointer border-b-0">
                         Sign out
