@@ -50,9 +50,8 @@ deployment work. Remove an item once it's done.
   "Payer's own check-off", then on Bills untick "You paid the provider" on the four bills the
   import flipped to paid (ARCHITECTURE.md §11), so the provider reminders pick them up.
 
-- **After launch (the gate came off 2026-10-22):** send the launch note to the waitlist
-  from `/admin` → Email → "The waitlist" (0018: each address gets it once, with a take-me-off
-  link; `app/(site)/Waitlist.tsx` is where they signed up). Then **search**: in Search Console
+- **After launch (the gate came off 2026-10-22; the waitlist's launch note has gone out):**
+  **search**: in Search Console
   (the uselejer.com Domain property) submit `https://uselejer.com/sitemap.xml` (populated now
   that the gate is off) and use URL Inspection → Request indexing on `/`, `/how-it-works` and
   `/about` (aaronperkel.com links to uselejer.com since 2026-11-04). A brand
