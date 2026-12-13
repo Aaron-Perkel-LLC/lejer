@@ -46,10 +46,6 @@ One person asked for settling debts across three or more people. The name averag
 Bring these up when the user asks what's next or what's left, and before any cutover or
 deployment work. Remove an item once it's done.
 
-- **The first imported household after the 2026-10-14 check-off deploy:** in Settings turn on
-  "Payer's own check-off", then on Bills untick "You paid the provider" on the four bills the
-  import flipped to paid (ARCHITECTURE.md §11), so the provider reminders pick them up.
-
 - **After launch (the gate came off 2026-10-22; the waitlist's launch note has gone out):**
   **search**: in Search Console
   (the uselejer.com Domain property) submit `https://uselejer.com/sitemap.xml` (populated now
