@@ -37,7 +37,7 @@
     "react-email": "^6.11.1",
     "tailwindcss": "^4",
     "tsx": "^4.23.15",
-    "typescript": "^5"
+    "typescript": "^7"
   },
   "overrides": {
     "@vercel/cli-config": {
