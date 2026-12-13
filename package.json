@@ -21,7 +21,7 @@
     "chart.js": "^4.5.1",
     "jose": "^6.2.12",
     "next": "16.5.1",
-    "postgres": "^3.4.9",
+    "postgres": "^4.3.0",
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "resend": "^6.32.1"
