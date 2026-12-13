@@ -87,7 +87,10 @@ owner URL> npm run migrate`, Deployment below), so the production deploy never b
 its schema. The dev branch gets the migration as usual (`npm run migrate`) before the preview
 is pushed.
 
-Two gates, in order: `npm run build` (typecheck + build), then `npm run verify`. `verify`
+Two gates, in order: `npm run build` (typecheck + build), then `npm run verify`. GitHub
+Actions (`.github/workflows/build.yml`) runs gate 1, plus a production-dependency audit that
+fails on a critical advisory, on every PR and push to `main`; gate 2 needs the dev database,
+so it stays a local run. `.github/dependabot.yml` opens a monthly grouped npm/Actions PR. `verify`
 runs every suite in `scripts/verify/` against the **dev** branch only: it refuses unless
 `DATABASE_URL_ADMIN` is dev's direct host and `DATABASE_URL` dev's pooled host, and then
 checks that each connection reports dev's `neon.branch_id`. Suites build their own
