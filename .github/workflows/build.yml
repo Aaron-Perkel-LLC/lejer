@@ -1,0 +1,30 @@
+# Gate 1 (npm run build, which typechecks) on every PR and every push to main. Gate 2
+# (npm run verify) needs the Neon dev branch and the dev Blob store, so it stays a local run.
+name: Build
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - run: npx tsc --noEmit
+      - run: npm audit --omit=dev --audit-level=critical

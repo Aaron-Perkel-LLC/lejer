@@ -1,0 +1,16 @@
+# Security updates come as their own PRs whenever an advisory lands; this file adds a monthly
+# batch of routine npm and Actions bumps, grouped so it's one PR each to review.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: monthly
+    open-pull-requests-limit: 5
+    groups:
+      minor-and-patch:
+        update-types: [minor, patch]
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
