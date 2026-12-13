@@ -1330,7 +1330,8 @@ still exercises):
    copied, 15 paid rows synthesized, no files. Aaron is a member of the first household only. Both old
    sites were frozen to a static "Moved to Lejer" page (routes, middleware and reminder
    workflows removed) before the dry run, and became 308 redirects to the households' URLs
-   after the smoke test. Their TiDB databases stay read-only until 2026-11-14, then go.
+   after the smoke test. Their TiDB databases stayed read-only until 2026-11-14; both clusters were deleted on
+   2026-12-12.
 7. Cutover checklist (**done 2026-10-13**, except the DMARC record and launch day; the TiDB
    import followed on 2026-10-14, above; smoke-tested the same day: sign-in by email as
    a normal account, household created, a bill posted with its PDF, the operator landing on

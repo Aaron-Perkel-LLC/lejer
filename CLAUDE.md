@@ -46,11 +46,6 @@ One person asked for settling debts across three or more people. The name averag
 Bring these up when the user asks what's next or what's left, and before any cutover or
 deployment work. Remove an item once it's done.
 
-- **Drop the legacy TiDB databases after 2026-11-14.** The two households were imported into
-  `main` on 2026-10-14 (ARCHITECTURE.md §11); the old sites are 308 redirects to the
-  households' new URLs and their TiDB data is read-only until then. The imported roommates are
-  on `SIGNIN_ALLOWLIST`, which the open site ignores.
-
 - **The first imported household after the 2026-10-14 check-off deploy:** in Settings turn on
   "Payer's own check-off", then on Bills untick "You paid the provider" on the four bills the
   import flipped to paid (ARCHITECTURE.md §11), so the provider reminders pick them up.
@@ -60,7 +55,7 @@ deployment work. Remove an item once it's done.
   link; `app/(site)/Waitlist.tsx` is where they signed up). Then **search**: in Search Console
   (the uselejer.com Domain property) submit `https://uselejer.com/sitemap.xml` (populated now
   that the gate is off) and use URL Inspection → Request indexing on `/`, `/how-it-works` and
-  `/about`; link to uselejer.com from aaronperkel.com (it has no inbound link today). A brand
+  `/about` (aaronperkel.com links to uselejer.com since 2026-11-04). A brand
   query ("use lejer", "uselejer", "lejer app") takes days to a few weeks after the first crawl;
   "lejer" on its own competes with the Danish word for tenant and may never rank first.
 
