@@ -506,12 +506,13 @@ tokens included; app code selects `calendar_token` only for `ctx.membership.id`.
 `/admin` (`app/(app)/admin`, reserved slug) is the operator's page: every household as metadata,
 counts and its people, every person with their address and households, totals, the month's and
 today's email against the ceilings and by kind, recent failed sends, the last eight weeks of
-sign-ups, the launch waitlist, and the last cron tick per household with its outcome; plus
+sign-ups, and the last cron tick per household with its outcome; plus
 three writes, deleting a user, deleting a household (below) and the operator's note. Since
-2026-10-18 it is sections (`AdminSections.tsx`: Overview, Visitors (0021, below), Households, People, Email,
-Waitlist; a sticky list beside the content, the open one in the hash) with sortable tables
-whose rows open in place, modelled on the Catamount Sublets admin; the earlier page was one
-long list of facts. It is for whoever is in
+2026-10-18 it is sections (`AdminSections.tsx`: Overview, Visitors (0021, below), Households,
+People, Email; the open one in the hash), and since 2026-12-28 none of them is a table: a few
+figures, columns for what happens over time, and one line per household or person that opens in
+place. The Waitlist section went with that redesign, the site having been open since October; the
+rows stay in the database. It is for whoever is in
 `SUPERADMIN_EMAILS` (`lib/superadmin.ts`); anyone else signed in gets not-found, the same page
 as any unknown URL, never a 403, and signed-out visitors are sent to `/login` like everywhere.
 
@@ -587,7 +588,8 @@ disclosure on the page that asks for the record's own key typed back, both refus
 `/admin`'s Email section is a compose form (`app/(app)/admin/ComposeForm.tsx`,
 `lib/operator-mail.ts`): a note about the service to everyone who has joined a household, to
 some households or some people (a pick list unfolds under the choice, in the form; the "Email"
-word on a row in Households or People ticks it from there), or to the launch waitlist. Then a
+button on an open row in Households or People ticks it from there), or to the launch waitlist
+while anyone on it is still waiting for a note. Then a
 subject, a plain-text body (a blank line starts a paragraph), an optional button (label plus an
 https address) and the reply address (the contact address unless changed). "Send me a copy"
 posts one copy to the operator, worded for the audience. "Send…" resolves the audience in the
@@ -607,8 +609,8 @@ else", and that note has to come from somewhere. So: the audience is every `wait
 name and a **waitlist-scoped** unsubscribe (§6: token `{ wl, cat }`, "Take me off the
 waitlist", a click deletes the row, the only "off" an address with no account can have); a
 copy that sends stamps its row `notified_at` at once (a failed one stays waiting), so the note
-goes out once per address and a second send finds "everyone told". The Waitlist section lists
-who joined when and who has been told, with a copy field and a button into the compose form.
+goes out once per address and a second send finds "everyone told". The page shows no
+addresses and offers the audience only while someone is waiting (2026-12-28).
 Service updates still: the launch notice is the whole reason.
 
 The mail itself is a third sender class in `lib/mail.ts`: `SITE_KINDS` (`operator_note`,

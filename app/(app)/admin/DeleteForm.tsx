@@ -4,9 +4,8 @@ import SubmitButton from "@/app/components/SubmitButton";
 import type { FormAction } from "./types";
 
 /**
- * The confirm-by-typing delete, the same for a household and a person: folded under one word
- * in the row's details, and open, a framed panel with the warning, the key to type and the
- * button. Inline rather than a dialog: nothing here needs the page taken away.
+ * The confirm-by-typing delete, the same for a household and a person: folded under one line
+ * in the open row, then the warning, the key to type and the button. Inline rather than a dialog: nothing here needs the page taken away.
  */
 export default function DeleteForm({
   action,

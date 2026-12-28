@@ -624,37 +624,39 @@ scheduler was a GitHub Actions workflow, chosen while the project was on Hobby.)
   On these pages the site header's links and "Open your household" give way to a back link
   naming the household you came from ("← 7 Oak Lane", `homeHousehold()` in `lib/context.ts`)
 - `app/(app)/admin/` — the operator's page (`/admin`, reserved; `requireSuperadmin()`,
-  404 for anyone not in `SUPERADMIN_EMAILS`), on the sheet's full width, in six sections
-  (`AdminSections.tsx`, a sticky list beside the content from 900px, one `<select>` on a phone;
-  the open one lives in the hash: `#people`, `#households:7` flashes that row, `#email:waitlist`
-  opens the compose form on the waitlist, and the actions' flash redirects carry the hash back).
-  Every section is in the HTML, hidden, so a plain fetch carries all of it (the `http` suite).
-  **Overview**: the four figures (households, people, bills, email this month of the plan's
-  50,000 and today), "Needs attention" (empty households, deletion requests, tick errors, a
-  cron quiet for 2 h or never run, failed sends), the service facts and the last 8 ISO weeks
-  from `admin_weekly()`. **Visitors** (`VisitorsSection.tsx`): signed-out visitors by day, how many left
-  after one page, opened the demo, asked for a code, where they came from. **Households** and **People**: sortable tables (`sort.ts`,
-  `SortHeader.tsx`, ported from Catamount Sublets) whose rows open in place to their members
-  or facts and the typed-key delete (`DeleteForm.tsx`, a `<details>`, not the Dialog: the site
-  look has none), posting `deleteHouseholdAction` / `deleteUserAction` in `actions.ts`; an
-  "Email" word on a row ticks it in the compose form and goes there. **Email**: the compose
-  form (`ComposeForm.tsx`, `lib/operator-mail.ts`; ARCHITECTURE.md §4 "The operator's mail")
+  404 for anyone not in `SUPERADMIN_EMAILS`), one 960px column in five sections
+  (`AdminSections.tsx`: the section names are the page's title, in heading type, the open one in
+  ink; the open one lives in the hash: `#people`, `#households:7` opens and flashes that row, and
+  the actions' flash redirects carry the hash back). Nothing on it is ruled or a table (since
+  2026-12-28). Every section is in the HTML, hidden, so a plain fetch
+  carries all of it (the `http` suite).
+  **Overview**: one sentence saying nothing needs attention, or the list of what does (empty
+  households, deletion requests, tick errors, a cron quiet for 2 h or never run, failed sends),
+  then the four figures (`Figures.tsx`) and bills by week as columns (`Bars.tsx`) from
+  `admin_weekly()`. **Visitors** (`VisitorsSection.tsx`): signed-out visitors over seven days, how
+  many left after one page, opened the demo, asked for a code; by day as the same columns; where
+  they came from. **Households** and **People** (`HouseholdsList.tsx`, `PeopleList.tsx`): one line
+  each (`Row.tsx`) that opens in place to members or facts, Email (ticks it in the compose form and
+  goes there) and the typed-key delete (`DeleteForm.tsx`, a `<details>`, not the Dialog: the site
+  look has none), posting `deleteHouseholdAction` / `deleteUserAction` in `actions.ts`; a sort
+  picker (`SortSelect.tsx`) appears past ten rows. **Email**: the compose form
+  (`ComposeForm.tsx`, `lib/operator-mail.ts`; ARCHITECTURE.md §4 "The operator's mail")
   with the audience picked in place: everyone who has joined, some households or some people
-  (a pick list unfolds under the choice, unreachable rows disabled with the reason), or the
-  waitlist (0018); subject, plain-text body, an optional https button and the reply address
-  (hello@ by default). "Send me a copy" previews to the operator; "Send…" confirms in the
-  sheet's one `<dialog>` with the resolved count, then posts `sendOperatorNoteAction` with
-  `intent=send`. Only joined, unmuted, non-operator people get it, once each; a waitlist
-  address gets it once ever (`notified_at`) with a take-me-off link; past `BULK_DAILY_LIMIT`
-  for the UTC day it refuses. Under the form, today's sends by kind and the week's failures
-  (`MailLog.tsx`). **Waitlist**: the addresses with when they joined and were told, a copy
-  field, and a button into the compose form. All from `loadAdmin()` in `lib/admin.ts`, one
-  `withUser` transaction over the `admin_*` functions plus the `waitlist` table; the page
-  hands the sections plain data (`types.ts`, dates as ISO strings with the server's `now`,
-  `format.ts`). No links into households, no nav entry: the URL is typed. An operator account
-  is operator-only (never a member; see `SUPERADMIN_EMAILS` under Configuration), so
-  `homePath()` is `/admin` for it. Service updates only (no postal address in the footer, so
-  nothing promotional)
+  (a pick list unfolds under the choice, unreachable rows disabled with the reason); subject,
+  plain-text body and, folded, an https button and the reply address (hello@ by default). The
+  waitlist (0018) has no section since 2026-12-28; it returns as a fourth audience only while an
+  address on it hasn't been told, which takes the launch gate being closed again. "Send me a copy"
+  previews to the operator; "Send…" confirms in the sheet's one `<dialog>` with the resolved
+  count, then posts `sendOperatorNoteAction` with `intent=send`. Only joined, unmuted,
+  non-operator people get it, once each; a waitlist address gets it once ever (`notified_at`)
+  with a take-me-off link; past `BULK_DAILY_LIMIT` for the UTC day it refuses. Under the form,
+  today's sends, the month's and the week's failures (`MailLog.tsx`). All from `loadAdmin()` in
+  `lib/admin.ts`, one `withUser` transaction over the `admin_*` functions plus counts from the
+  `waitlist` table; the page hands the sections plain data (`types.ts`, dates as ISO strings with
+  the server's `now`, `format.ts`). No links into households, no nav entry: the URL is typed. An
+  operator account is operator-only (never a member; see `SUPERADMIN_EMAILS` under
+  Configuration), so `homePath()` is `/admin` for it. Service updates only (no postal address in
+  the footer, so nothing promotional)
 - `app/(app)/account/` — your name and Venmo username (all households) and a calendar link per joined household
   (Sign out is in the footer); `Flash site`, `CopyField`, `CalendarLinks` and `TimezoneSelect` take site classes
   through props

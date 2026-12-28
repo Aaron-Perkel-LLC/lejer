@@ -363,7 +363,7 @@ async function gatedSuite(r: Results, owner: Sql, server: Server, id: (file: str
   res = await formPost("/admin", noteAction, note("send", "users", { user: String(g.member.userId) }), op);
   r.check("a note to that one person → refused as nobody to email, nothing sent", res.status === 303 && (loc(res).searchParams.get("err") ?? "").includes("Nobody to email") && notesSince(logAt).length === 0, loc(res).search);
   pg = await page("/admin", op);
-  r.check("the page marks them \"updates off\" and shows the compose form with its four audiences and the people pick list, the operator's box disabled", pg.html.includes(">updates off<") && pg.html.includes('id="compose"') && pg.html.includes('value="households"') && pg.html.includes('value="waitlist"') && new RegExp(`<input[^>]*name="user" value="${g.member.userId}"`).test(pg.html) && new RegExp(`<input(?=[^>]*disabled="")[^>]*name="user" value="${who.operator.id}"`).test(pg.html), pg.status);
+  r.check("the page marks them \"updates off\" and shows the compose form with its three audiences, no waitlist section, and the people pick list, the operator's box disabled", pg.html.includes(">updates off<") && pg.html.includes('id="compose"') && pg.html.includes('value="households"') && !pg.html.includes('id="section-waitlist"') && new RegExp(`<input[^>]*name="user" value="${g.member.userId}"`).test(pg.html) && new RegExp(`<input(?=[^>]*disabled="")[^>]*name="user" value="${who.operator.id}"`).test(pg.html), pg.status);
   // The waitlist's take-me-off link (0018): the page asks, the one-click POST deletes the row.
   const wEmail = email("hg-wait");
   await owner`INSERT INTO waitlist (email) VALUES (${wEmail})`;

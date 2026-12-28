@@ -4,12 +4,13 @@ import { useRef, useState } from "react";
 import { BULK_DAILY_LIMIT } from "@/lib/mail-limits";
 import { BODY_MAX, LINK_LABEL_MAX, SUBJECT_MAX } from "@/lib/operator-mail-limits";
 import { count, num } from "./format";
-import type { Audience, BudgetDto, FormAction, Picks } from "./types";
+import type { Audience, BudgetDto, FormAction, Picks, WaitlistDto } from "./types";
 
 // The operator's compose form (lib/operator-mail.ts). The audience is chosen here, in the form:
 // everyone who has joined, some households or some people (a checklist unfolds under the
-// choice; the Email button on a row in Households or People ticks it from there), or the
-// launch waitlist. "Send me a copy" posts straight away; "Send…" first resolves the audience
+// choice; the Email button on an open row in Households or People ticks it from there). The
+// launch waitlist is offered only while an address on it is waiting for a note, which takes
+// the launch gate being closed again. "Send me a copy" posts straight away; "Send…" first resolves the audience
 // here, with the same rules as the server, and asks in a dialog that names the count: the
 // server resolves it again before anything goes out.
 
@@ -45,7 +46,7 @@ export default function ComposeForm({
   people,
   households,
   waitlist,
-  audience,
+  audience: chosen,
   onAudience,
   picks,
   onPick,
@@ -55,7 +56,7 @@ export default function ComposeForm({
   action: FormAction;
   people: ComposePerson[];
   households: ComposeHousehold[];
-  waitlist: { waiting: number; told: number };
+  waitlist: WaitlistDto;
   audience: Audience;
   onAudience: (a: Audience) => void;
   picks: Picks;
@@ -63,7 +64,10 @@ export default function ComposeForm({
   budget: BudgetDto;
   contactEmail: string;
 }) {
+  // Once the last waiting address has had its note the choice is gone, so the form falls back.
+  const audience = chosen === "waitlist" && waitlist.waiting === 0 ? "everyone" : chosen;
   const form = useRef<HTMLFormElement>(null);
+  const extras = useRef<HTMLDetailsElement>(null);
   const intent = useRef<HTMLInputElement>(null);
   const dialog = useRef<HTMLDialogElement>(null);
   const [pending, setPending] = useState(false);
@@ -114,18 +118,26 @@ export default function ComposeForm({
         <input type="hidden" name="intent" ref={intent} defaultValue="preview" />
         <fieldset className="s-compose-to">
           <legend className="s-label">To</legend>
-          <label className="s-check">
-            <input type="radio" name="audience" value="everyone" checked={audience === "everyone"} onChange={() => onAudience("everyone")} />
-            <span>
-              Everyone who has joined a household <span className="s-dim">· {count(everyone, "person", "people")}</span>
-            </span>
-          </label>
-          <label className="s-check">
-            <input type="radio" name="audience" value="households" checked={audience === "households"} onChange={() => onAudience("households")} />
-            <span>
-              Some households <span className="s-dim">· {picks.households.length === 0 ? "none ticked yet" : `${num(picks.households.length)} ticked`}</span>
-            </span>
-          </label>
+          <div className="s-compose-audience">
+            <label className="s-check">
+              <input type="radio" name="audience" value="everyone" checked={audience === "everyone"} onChange={() => onAudience("everyone")} />
+              <span>Everyone ({num(everyone)})</span>
+            </label>
+            <label className="s-check">
+              <input type="radio" name="audience" value="households" checked={audience === "households"} onChange={() => onAudience("households")} />
+              <span>Some households{picks.households.length > 0 && ` (${num(picks.households.length)})`}</span>
+            </label>
+            <label className="s-check">
+              <input type="radio" name="audience" value="users" checked={audience === "users"} onChange={() => onAudience("users")} />
+              <span>Some people{picks.users.length > 0 && ` (${num(picks.users.length)})`}</span>
+            </label>
+            {waitlist.waiting > 0 && (
+              <label className="s-check">
+                <input type="radio" name="audience" value="waitlist" checked={audience === "waitlist"} onChange={() => onAudience("waitlist")} />
+                <span>The waitlist ({num(waitlist.waiting)})</span>
+              </label>
+            )}
+          </div>
           <div className="s-picklist" role="group" aria-label="Households to email" hidden={audience !== "households"}>
             {households.map((h) => {
               const reason = h.joinedCount === 0 ? "nobody has signed in" : null;
@@ -133,18 +145,12 @@ export default function ComposeForm({
                 <label key={h.id} className="s-pick" title={reason ?? undefined}>
                   <input type="checkbox" name="household" value={h.id} checked={picks.households.includes(h.id)} onChange={() => onPick("households", h.id)} disabled={!!reason} />
                   <span>
-                    {h.name} <span className="s-dim">· {reason ?? count(h.joinedCount, "person", "people")}</span>
+                    {h.name} <span className="s-dim">{reason ?? count(h.joinedCount, "person", "people")}</span>
                   </span>
                 </label>
               );
             })}
           </div>
-          <label className="s-check">
-            <input type="radio" name="audience" value="users" checked={audience === "users"} onChange={() => onAudience("users")} />
-            <span>
-              Some people <span className="s-dim">· {picks.users.length === 0 ? "none ticked yet" : `${num(picks.users.length)} ticked`}</span>
-            </span>
-          </label>
           <div className="s-picklist" role="group" aria-label="People to email" hidden={audience !== "users"}>
             {people.map((p) => {
               const reason = why(p);
@@ -152,22 +158,12 @@ export default function ComposeForm({
                 <label key={p.id} className="s-pick" title={reason ? `${p.name} ${reason}` : p.email}>
                   <input type="checkbox" name="user" value={p.id} checked={picks.users.includes(p.id)} onChange={() => onPick("users", p.id)} disabled={!!reason} />
                   <span>
-                    {p.name} <span className="s-dim">· {reason ?? (p.mutedUpdates ? "updates off" : p.email)}</span>
+                    {p.name} <span className="s-dim">{reason ?? (p.mutedUpdates ? "updates off" : p.email)}</span>
                   </span>
                 </label>
               );
             })}
           </div>
-          <label className="s-check">
-            <input type="radio" name="audience" value="waitlist" checked={audience === "waitlist"} onChange={() => onAudience("waitlist")} disabled={waitlist.waiting === 0} />
-            <span>
-              The waitlist{" "}
-              <span className="s-dim">
-                · {waitlist.waiting === 0 ? (waitlist.told === 0 ? "empty" : `everyone told`) : `${count(waitlist.waiting, "address", "addresses")} waiting`}
-                {waitlist.told > 0 && waitlist.waiting > 0 ? `, ${num(waitlist.told)} told` : ""}
-              </span>
-            </span>
-          </label>
         </fieldset>
         <div className="s-field">
           <label className="s-label" htmlFor="compose-subject">
@@ -179,29 +175,33 @@ export default function ComposeForm({
           <label className="s-label" htmlFor="compose-body">
             Message
           </label>
-          <textarea className="s-input s-textarea" id="compose-body" name="body" rows={9} maxLength={BODY_MAX} required />
-          <p className="s-hint">A blank line starts a new paragraph. Each copy opens with the person&apos;s name; a waitlist copy says &ldquo;Hi there&rdquo;.</p>
+          <textarea className="s-input s-textarea" id="compose-body" name="body" rows={7} maxLength={BODY_MAX} required />
+          <p className="s-hint">Each copy opens with the person&apos;s name. A blank line starts a new paragraph.</p>
         </div>
-        <div className="s-compose-grid">
-          <div className="s-field">
-            <label className="s-label" htmlFor="compose-link-label">
-              Button label <span className="s-dim">(optional)</span>
-            </label>
-            <input className="s-input s-input-sm" id="compose-link-label" name="linkLabel" maxLength={LINK_LABEL_MAX} />
+        {/* A wrong address in a folded field would block the send unseen, so it unfolds. */}
+        <details ref={extras} className="s-compose-extras" onInvalidCapture={() => extras.current && (extras.current.open = true)}>
+          <summary className="s-link">Add a button or change the reply address</summary>
+          <div className="s-compose-grid">
+            <div className="s-field">
+              <label className="s-label" htmlFor="compose-link-label">
+                Button label
+              </label>
+              <input className="s-input s-input-sm" id="compose-link-label" name="linkLabel" maxLength={LINK_LABEL_MAX} />
+            </div>
+            <div className="s-field">
+              <label className="s-label" htmlFor="compose-link-url">
+                Button address
+              </label>
+              <input className="s-input s-input-sm s-mono" id="compose-link-url" name="linkUrl" type="url" placeholder="https://" />
+            </div>
+            <div className="s-field">
+              <label className="s-label" htmlFor="compose-reply">
+                Replies go to
+              </label>
+              <input className="s-input s-input-sm s-mono" id="compose-reply" name="replyTo" type="email" defaultValue={contactEmail} />
+            </div>
           </div>
-          <div className="s-field">
-            <label className="s-label" htmlFor="compose-link-url">
-              Button address
-            </label>
-            <input className="s-input s-input-sm s-mono" id="compose-link-url" name="linkUrl" type="url" placeholder="https://" />
-          </div>
-          <div className="s-field">
-            <label className="s-label" htmlFor="compose-reply">
-              Replies go to
-            </label>
-            <input className="s-input s-input-sm s-mono" id="compose-reply" name="replyTo" type="email" defaultValue={contactEmail} />
-          </div>
-        </div>
+        </details>
         <div className="s-compose-actions">
           <button type="submit" name="intent" value="preview" className="s-btn s-btn-line s-btn-sm" disabled={pending} aria-busy={pending}>
             {pending ? "Sending…" : "Send me a copy"}
@@ -209,9 +209,6 @@ export default function ComposeForm({
           <button type="button" className="s-btn s-btn-sm" onClick={ask} disabled={pending}>
             Send…
           </button>
-          <span className="s-hint">
-            {num(budget.month)} sent this month of {num(budget.monthQuota)}; {num(budget.today)} today.
-          </span>
         </div>
       </form>
       <dialog ref={dialog} className="s-dialog" aria-labelledby="compose-confirm-title">

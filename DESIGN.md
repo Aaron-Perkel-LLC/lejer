@@ -1204,30 +1204,22 @@ on inputs).
 - **Close** (inner pages): a framed panel on sheet highlight, heading and prose beside the
   signup from 900px, divided by a 1px ink rule.
 
-- **Operator admin** (`/admin`, `.s-admin`, 2026-10-18): the sheet's full width, in five
-  sections (Overview, Households, People, Email, Waitlist). From 900px a sticky list of the
-  sections stands at the left on a 1.5px rule with hairlines between, each with its count in
-  mono; the open one takes the 3px ink edge and the sheet-highlight ground, the way a chosen
-  choice card does. On a phone the list is one select. The H1 is "Admin" with the totals as its
-  lede, no key line over it. **Tables** (`.s-table`) are the ruled list drawn as a table: a
-  1.5px rule on top, hairlines between rows, small uppercase labels in ink 2 that sort on click
-  (the whole label is the button; a drawn two-way or one-way arrow says the state, in a 1.4px
-  stroke), figures right-aligned in condensed Martian Mono, names in Archivo 650 with ringed
-  mono tags beside them and a mono sub-line (the slug, the address) under. Below 720px the
-  date columns fold under the name as one line, a "Sort by" select appears above, and the two
-  row actions (Details, Email: underlined words at the row's right) stack. A row opens in
-  place (`.s-expand`): sheet highlight under an inked rule, members or facts in two columns
-  from 720px, a key/value list (`.s-kv`: label in ink 2, hairlines between), and the delete
-  folded under one underlined word, which opens a framed panel (ink frame, no colored edge)
-  with the warning, the key to type and the red line button. A row a link pointed at flashes
-  the highlighter and fades. **Needs attention** lines are underlined links, each marked with
-  an 8px square ruled 1.5px in electric (line work, never a fill). The four figures use the
-  summary strip (`.s-stats`) in condensed mono. The **compose form** is the site's form with
-  the audience first: four radios, and under "Some households" / "Some people" a framed pick
-  list (1.5px ink, sheet highlight, two columns from 640px, 260px tall and scrolling) whose
-  disabled rows name the reason; the one `<dialog>` confirms a send. Under it, the day's
-  sends by kind and the week's failures as tight ruled tables. No cards, no second frame: the
-  page is type, rules and two kinds of field.
+- **Operator admin** (`/admin`, `.s-admin`, redrawn 2026-12-28): one 960px column in five
+  sections (Overview, Visitors, Households, People, Email). The section names are the page's title,
+  in one line of heading type (800 at 108%, 1.3 to 1.6rem): the open one ink, the rest ink 2; they
+  wrap on a phone. **Nothing is ruled**: 52px of space separates blocks, and there are no tables.
+  Overview opens with one sentence (`.s-status`), or the list of what needs a look, each line
+  marked with an 8px square ruled 1.5px in electric. **Figures** (`.s-figures`) are the home
+  page's sample total, four across and two on a phone, a plain label over and a muted note beside.
+  **Columns** (`.s-bars`) show a count over time: ink, square, at most 48px wide, each with its own
+  figure and no axis; the unfinished week or day is hatched, an empty one keeps a 2px foot, and
+  pointing at one puts its detail in the line at the title's right. **Shares** (`.s-shares`) are
+  labels and counts on a 10% ink bar as long as their share. **Rows** (`.s-row`, households and
+  people) sit on the sheet highlight 6px apart; the whole line opens it, to members, a sentence or
+  two of facts, a line button and the folded delete, on the same ground. A row a link pointed at
+  flashes the highlighter and fades. The **compose form** has its audience as one line of radios
+  with an unframed pick list under it, and folds the optional fields; the one `<dialog>` confirms a
+  send. Frames are fields and buttons only.
 
 ### Motion
 
