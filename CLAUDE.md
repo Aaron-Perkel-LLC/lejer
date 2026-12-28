@@ -100,7 +100,7 @@ zero tenant rows directly, the operator's delete-user and delete-household with 
 the operator's note: who each audience resolves to, what goes out, the preview, the refusals,
 the budget and the waitlist audience (0018: once per address, stamped `notified_at`, a failed
 send left waiting), the tick's outcome stamp, `isSuperadmin` parsing; the page's 404
-and 200 and its three actions over the wire are in `http`), `mail` (the unsubscribe token, member-,
+and 200 and its three actions over the wire are in `http`), `visits` (page keys, sources, robots, one visitor a day, the figures, the purge; on days in 2001), `mail` (the unsubscribe token, member-,
 user- and waitlist-scoped (a waitlist click deletes the row), what a click turns off, every recipient query honoring `muted_kinds`,
 `sendMail`'s scope guard; the page, one-click POST and account checkboxes are in `http`), `http` (starts `next start` on gate 1's build, refusing a build older than the
 sources; fixed port 4317 or `VERIFY_PORT`, in its own process group, pid in the gitignored
@@ -333,6 +333,9 @@ Tables (all tenant tables carry `household_id`; children also have composite FKs
 - `documents` (`file_path` always under `h/{id}/documents/`, `uploaded_by` SET NULL)
 - `login_codes` (`email` citext, `code_hash`, `attempts`, `ip_hash`, `created_at`, `expires_at`) —
   keyed by the normalized email, not `users.id`: requesting a code never creates a user
+- `visits` (`day`, `visitor`, `page`, `source`, `views`) and `visit_salts` (`day`, `salt`) — signed-out
+  visits to the public pages (0021, `lib/visits.ts`; ARCHITECTURE.md §4 "Visit counts"), global, no
+  RLS; the tick route deletes finished days' salts. `/privacy` describes it: change them together
 - `email_log` (`household_id` nullable, SET NULL when its household is deleted (0009), `kind`,
   `to_hash`, `ok`, `sent_at`) — every send; source of truth for the daily budget (via
   `email_sends_since()`) and the settings readouts
@@ -369,7 +372,7 @@ bill sends a "Bill removed" note right away.
 ### Auth flow
 
 `proxy.ts` requires a valid `lejer_session` cookie for everything except `/login`, `/demo…`,
-`/cal.ics`, `/api/cron`, `/api/documents/upload`, the public site (`/`, `/how-it-works`,
+`/cal.ics`, `/api/cron`, `/api/documents/upload`, `/api/visit`, the public site (`/`, `/how-it-works`,
 `/about`, any method, since the home page's sign-up form posts back to `/`), icons and static
 assets; non-GET without one gets 401, GET redirects to `/login?next=`; the 30-day session
 cookie is re-issued once a week old. The session JWT is identity only, `{ uid }` (audience
@@ -616,7 +619,7 @@ scheduler was a GitHub Actions workflow, chosen while the project was on Hobby.)
   On these pages the site header's links and "Open your household" give way to a back link
   naming the household you came from ("← 7 Oak Lane", `homeHousehold()` in `lib/context.ts`)
 - `app/(app)/admin/` — the operator's page (`/admin`, reserved; `requireSuperadmin()`,
-  404 for anyone not in `SUPERADMIN_EMAILS`), on the sheet's full width, in five sections
+  404 for anyone not in `SUPERADMIN_EMAILS`), on the sheet's full width, in six sections
   (`AdminSections.tsx`, a sticky list beside the content from 900px, one `<select>` on a phone;
   the open one lives in the hash: `#people`, `#households:7` flashes that row, `#email:waitlist`
   opens the compose form on the waitlist, and the actions' flash redirects carry the hash back).
@@ -624,7 +627,8 @@ scheduler was a GitHub Actions workflow, chosen while the project was on Hobby.)
   **Overview**: the four figures (households, people, bills, email this month of the plan's
   50,000 and today), "Needs attention" (empty households, deletion requests, tick errors, a
   cron quiet for 2 h or never run, failed sends), the service facts and the last 8 ISO weeks
-  from `admin_weekly()`. **Households** and **People**: sortable tables (`sort.ts`,
+  from `admin_weekly()`. **Visitors** (`VisitorsSection.tsx`): signed-out visitors by day, how many left
+  after one page, opened the demo, asked for a code, where they came from. **Households** and **People**: sortable tables (`sort.ts`,
   `SortHeader.tsx`, ported from Catamount Sublets) whose rows open in place to their members
   or facts and the typed-key delete (`DeleteForm.tsx`, a `<details>`, not the Dialog: the site
   look has none), posting `deleteHouseholdAction` / `deleteUserAction` in `actions.ts`; an
@@ -798,7 +802,7 @@ The domain uselejer.com and the GitHub repo are already connected to the Vercel 
 (`resend._domainkey` DKIM, the `send.` subdomain's MX + SPF, `_dmarc`) go in beside them and
 must never replace the root MX or the root SPF TXT. DMARC is `"v=DMARC1; p=none;"` with no
 `rua`, deliberately (no aggregate reports wanted; added 2026-10-13).
-`main` carries 0001–0019 (0019 applied 2026-11-09). After every new migration, run
+`main` carries 0001–0019 and 0021 (applied 2026-12-28). After every new migration, run
 `DATABASE_URL_ADMIN=<main owner URL> npm run migrate` (Node's `--env-file` never overrides a
 variable already set, so the explicit one wins over `.env.local`'s dev URL; the owner URL comes
 from `neonctl connection-string --branch main --role-name neondb_owner`, minus

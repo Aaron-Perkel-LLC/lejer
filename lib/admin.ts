@@ -15,6 +15,7 @@ import { normalizeEmail } from "@/lib/login-codes";
 import { EMAIL_DAILY_CEILING, RESEND_MONTHLY_QUOTA } from "@/lib/mail-limits";
 import { superadminEmails } from "@/lib/superadmin";
 import type { User } from "@/lib/types";
+import { type VisitStats, loadVisits } from "@/lib/visits";
 
 export interface AdminHousehold {
   id: number;
@@ -114,6 +115,8 @@ export interface AdminView {
   weekly: AdminWeek[];
   /** The coming-soon page's sign-ups (0015), newest first, with when the launch note reached them (0018). Global, no RLS, read directly. */
   waitlist: { email: string; createdAt: Date; notifiedAt: Date | null }[];
+  /** Visits to the public pages (0021). Global, no RLS, read directly. */
+  visits: VisitStats;
   since: { day: Date; month: Date; failures: Date };
 }
 
@@ -143,7 +146,7 @@ export async function loadAdmin(user: User, now = new Date()): Promise<AdminView
   const failuresSince = new Date(now.getTime() - FAILURE_DAYS * 24 * 60 * 60 * 1000);
   const operators = superadminEmails();
   return withUser(user.id, async (tx: Tx) => {
-    const [households, rawUsers, mutes, [totals], today, [{ monthSends }], failures, weekly, waitlist] = await Promise.all([
+    const [households, rawUsers, mutes, [totals], today, [{ monthSends }], failures, weekly, waitlist, visits] = await Promise.all([
       selectHouseholds(tx),
       selectUsers(tx),
       selectUserMutes(tx),
@@ -158,6 +161,7 @@ export async function loadAdmin(user: User, now = new Date()): Promise<AdminView
         FROM admin_email_failures(${failuresSince}, ${FAILURE_ROWS})`,
       tx<AdminWeek[]>`SELECT week, households, users, bills FROM admin_weekly(${WEEKS})`,
       tx<AdminView["waitlist"]>`SELECT email, created_at AS "createdAt", notified_at AS "notifiedAt" FROM waitlist ORDER BY created_at DESC`,
+      loadVisits(tx, now),
     ]);
     const mutedUpdates = new Set(mutes.filter((m) => m.muted.includes("updates")).map((m) => m.id));
     const users = rawUsers.map((u) => ({ ...u, operator: operators.has(normalizeEmail(u.email) ?? ""), mutedUpdates: mutedUpdates.has(u.id) }));
@@ -183,6 +187,7 @@ export async function loadAdmin(user: User, now = new Date()): Promise<AdminView
       failures,
       weekly,
       waitlist,
+      visits,
       since: { day, month, failures: failuresSince },
     };
   });
