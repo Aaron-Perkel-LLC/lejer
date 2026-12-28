@@ -58,6 +58,15 @@ export default function Privacy() {
                 message itself.
               </p>
             </li>
+            <li>
+              <h3 className="s-h3">Visit counts.</h3>
+              <p>
+                When you open one of the public pages signed out: which page, the site that linked you here, and a scrambled
+                code made from your IP address and browser, so you count once that day. The key behind the code is deleted when
+                the day ends, so it can&apos;t be traced to you or matched to another day. The counts are deleted after 13
+                months.
+              </p>
+            </li>
           </ol>
         </div>
       </section>
@@ -92,8 +101,8 @@ export default function Privacy() {
               happened, and nothing more.
             </p>
             <p className="s-prose">
-              Cookies are for signing in only: one keeps you signed in, one remembers which household you opened last. There is
-              no tracking.
+              Cookies are for signing in only: one keeps you signed in, one remembers which household you opened last. Visits
+              are counted without cookies and without any outside analytics company, and nothing follows you around the web.
             </p>
           </div>
         </div>
@@ -109,8 +118,8 @@ export default function Privacy() {
           <div>
             <p className="s-prose">
               To run the service, the operator has an admin screen that shows household metadata and counts: names, settings,
-              how many members and bills, when things last happened, whether email is going out, and each member&apos;s name
-              and email address. It shows no bill amounts or statements. From it the operator can delete an account or a
+              how many members and bills, when things last happened, whether email is going out, each member&apos;s name
+              and email address, and the visit counts above. It shows no bill amounts or statements. From it the operator can delete an account or a
               household outright, which is how abuse or a request sent to the contact address gets handled.
             </p>
             <p className="s-prose">

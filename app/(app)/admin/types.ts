@@ -2,9 +2,9 @@
 // strings, the server's "now" alongside so relative times agree between the server render and
 // the browser. page.tsx builds these from lib/admin.ts's AdminView.
 
-export const SECTIONS = ["overview", "households", "people", "email", "waitlist"] as const;
+export const SECTIONS = ["overview", "visitors", "households", "people", "email", "waitlist"] as const;
 export type Section = (typeof SECTIONS)[number];
-export const SECTION_LABEL: Record<Section, string> = { overview: "Overview", households: "Households", people: "People", email: "Email", waitlist: "Waitlist" };
+export const SECTION_LABEL: Record<Section, string> = { overview: "Overview", visitors: "Visitors", households: "Households", people: "People", email: "Email", waitlist: "Waitlist" };
 
 export interface MemberDto {
   userId: number;
@@ -76,6 +76,14 @@ export interface WeekDto {
   households: number;
   users: number;
   bills: number;
+}
+
+/** lib/visits.ts's VisitStats, the pages with the names shown. */
+export interface VisitsDto {
+  days: { day: string; visitors: number; onePage: number; demo: number; code: number }[];
+  sources: { source: string | null; visitors: number }[];
+  pages: { label: string; visitors: number }[];
+  since: string | null;
 }
 
 export interface BudgetDto {

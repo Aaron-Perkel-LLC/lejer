@@ -18,8 +18,9 @@ import { importData } from "./import";
 import { mail } from "./mail";
 import { rls } from "./rls";
 import { tokens } from "./tokens";
+import { visits } from "./visits";
 
-const SUITES = { brand, tokens, emails, rls, identity, bills, cron, edits, deletion, features, admin, mail, import: importData, http } as const;
+const SUITES = { brand, tokens, emails, rls, identity, bills, cron, edits, deletion, features, admin, mail, visits, import: importData, http } as const;
 
 async function main() {
   const picked = process.argv.slice(2).filter((a) => !a.startsWith("-"));

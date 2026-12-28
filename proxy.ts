@@ -23,6 +23,7 @@ import { SITE_PAGES } from "@/lib/site";
 // no public URL, Vercel's queue infrastructure is its only caller, and all it does is flush what
 // has already waited out its window on the real clock, so a stray request could do no more than
 // wake the database.
+// /api/visit counts a signed-out visitor on a public page (lib/visits.ts).
 const PUBLIC = [
   /^\/login(?:\/|$)/,
   /^\/unsubscribe$/,
@@ -31,6 +32,7 @@ const PUBLIC = [
   /^\/api\/cron(?:\/|$)/,
   /^\/api\/queues(?:\/|$)/,
   /^\/api\/documents\/upload$/,
+  /^\/api\/visit$/,
 ];
 
 /** How long the last-opened-household cookie lasts; refreshed on every visit. */
