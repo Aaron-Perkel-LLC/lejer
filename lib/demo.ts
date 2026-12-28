@@ -86,7 +86,7 @@ const DEMO_HOUSEHOLD: Household = {
   name: "Demo House",
   tagline: "Who owes whom",
   mode: "ledger",
-  theme: "peach",
+  theme: "sheet",
   colorScheme: "light",
   timezone: "America/New_York",
   askBillDate: false,

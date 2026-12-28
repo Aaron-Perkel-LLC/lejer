@@ -2,7 +2,7 @@ import { BRAND } from "@/lib/brand";
 import { NOREN_PX, RAIL_PX, SEIGAIHA_TILE, THEME_COLORS, seigaiha } from "@/lib/theme-tokens";
 import type { Theme } from "@/lib/types";
 
-/** The theme choice cards' words, in THEMES order (sheet first: the default). Settings and onboarding share them. */
+/** The theme choice cards' words, in THEMES order (sheet first: the default). */
 export const THEME_CARDS: Record<Theme, { title: string; note: string }> = {
   sheet: { title: "Drafting sheet", note: `${BRAND.name}'s own look: ink on a gridded sheet, square and ruled. Always light.` },
   statement: { title: "Statement", note: "Grey paper, one blue, and a monospace ledger. Follows dark mode if you like." },
@@ -11,9 +11,8 @@ export const THEME_CARDS: Record<Theme, { title: string; note: string }> = {
 };
 
 /**
- * Each theme's faces for the swatch, as --nf-* variables. The element that wears them is
- * whatever sets app/theme-fonts.ts's `themeFaces` above the swatch: <html> in the household app,
- * the fieldset on onboarding.
+ * Each theme's faces for the swatch, as --nf-* variables, which app/theme-fonts.ts's `themeFaces`
+ * sets on the household app's <html>.
  */
 const SWATCH_FACES: Record<Theme, { display: string; body: string; ledger: string }> = {
   statement: { display: "system-ui, sans-serif", body: "system-ui, sans-serif", ledger: "var(--nf-plex), monospace" },
@@ -25,8 +24,7 @@ const SWATCH_FACES: Record<Theme, { display: string; body: string; ledger: strin
 /**
  * A small piece of a theme drawn from its own tokens and faces (its page, its awning or noren,
  * a greeting in its display face and a paid bill in its ledger face), so a choice card reads as
- * its theme whatever the page around it wears. Inline styles only: it sits on the site's root
- * (onboarding) as well as on any household theme (Settings).
+ * its theme whatever the page around it wears. Inline styles only, since it sits on any theme.
  */
 export default function ThemeSwatch({ value }: { value: Theme }) {
   const t = THEME_COLORS[value];

@@ -234,7 +234,7 @@ export async function identity(r: Results, { owner, app }: { owner: Sql; app: Sq
   r.section("identity: statement budget per page (one transaction, reads issued together)");
   const actx = await ctxFor(a.admin.userId, a.id);
   const [, dashboardStatements] = await statements(() => loadDashboard(actx));
-  r.check("loadDashboard: 9 statements (BEGIN, set_config, 6 reads, COMMIT)", dashboardStatements === 9, dashboardStatements);
+  r.check("loadDashboard: 8 statements (BEGIN, set_config, 5 reads, COMMIT)", dashboardStatements === 8, dashboardStatements);
   const [, billsStatements] = await statements(() => loadBills(actx, 1));
   r.check("loadBills: 8 statements (BEGIN, set_config, 5 reads, COMMIT)", billsStatements === 8, billsStatements);
   const [far] = await Promise.all([loadBills(actx, 1e300)]);

@@ -39,7 +39,7 @@ export default async function SettingsPage({ searchParams }: PageProps<"/[househ
         <span className="eyebrow mb-1">{h.name}</span>
         <h1 className="page-title">Settings</h1>
         <p className="text-sm text-ink-muted">
-          {ctx.demo ? "The demo's settings are read-only." : isAdmin ? "Utilities and the look save as you change them. Everything else saves together, with the button at the end." : "Only a household admin can change these."}
+          {ctx.demo ? "The demo's settings are read-only." : isAdmin ? "Utilities and the look save right away. Save appears once you change anything else." : "Only a household admin can change these."}
         </p>
       </header>
       <Flash ok={ok} err={err} />

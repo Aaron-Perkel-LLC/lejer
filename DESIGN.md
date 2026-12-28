@@ -430,8 +430,8 @@ the hand, never the record.
 
 The feel is **friendly and sturdy**. Surfaces are flat paper divided by hairline rules, with
 comfortable tap targets and soft corners. Nothing floats, glows or competes with the numbers.
-The density is that of a well-kept statement: a summary strip of three figures, then ruled
-tables that reflow into small ledger cards on a phone. Most visits happen on a phone, cold, once
+The density is that of a well-kept statement: one or two totals, then ruled
+rows and tables that reflow into small ledger cards on a phone. A screen says each thing once. Most visits happen on a phone, cold, once
 a month, so every screen opens with what's owed and by when, and offers one obvious thing to do.
 
 Theme differences are design, not inconsistency. Never "fix" one theme toward another.
@@ -669,8 +669,7 @@ it, and nothing in between.
   pages.
 - **Display** (peach only; Fraunces 600, about 1.875rem): hero moments such as empty states.
 - **Summary figure** (ledger mono at 600, 1.7rem, line-height 1.25, tabular; japandi at 500;
-  sheet condensed to 87.5% width): the three numbers in the dashboard strip (you owe or owed to
-  you, next due, bills on record). Every sheet figure, table cell and chip is at 87.5%.
+  sheet condensed to 87.5% width): the totals in the dashboard strip (you owe, owed to you). Every sheet figure, table cell and chip is at 87.5%.
 - **Body** (sans, root size clamp(15px, 1vw + 12px, 16px), line-height 1.55): prose, table
   cells at 0.875rem, and captions at 0.75rem in muted ink.
 - **Eyebrow** (ledger mono, 0.7rem, uppercase; statement 500 weight with 0.14em tracking, peach
@@ -859,12 +858,17 @@ Friendly and sturdy: a comfortable height, soft corners, and plain sans labels.
   so "Choose file" matches every other button on the page.
 
 ### Settings Save Bar
-Settings is one long form with one Save. The form counts the fields that differ from what it
-loaded; once there's at least one, the Save row sticks to the bottom of the screen at every
-width (since 2026-10-12; it used to stick only on a phone) on the page color with a soft top
-rule, reading "2 changes not saved yet" beside the button (after it from `sm`). Three things
+Settings is a list of rows over one form with one Save (since 2026-12-28; the groups used to
+stand open one under another, six phone screens of them). A row (`Group` in `SettingsForm`, a
+`<details>` in one hairline-divided panel) reads as its name, what it's set to now in muted
+words ("On, around 9:00 AM") and an underlined "Change", which says "Close" while open. Closed
+rows keep their fields mounted, so one Save sends everything. A row opens itself when the browser
+refuses a field in it, after the server refuses a save, and for a link to its `#id`. The form
+counts the fields that differ from what it loaded; there is no Save until there's at least one,
+then the Save row sticks to the bottom of the screen at every width on the page color with a soft
+top rule, reading "2 changes not saved yet" beside the button (after it from `sm`). Three things
 on the page save differently, so the title's muted line says which ("Utilities and the look
-save as you change them. Everything else saves together, with the button at the end."; a
+save right away. Save appears once you change anything else."; a
 member reads "Only a household admin can change these" there instead). The groups, in order
 (since 2026-10-13, when Time zone joined Household and the lone Time group went): **Utilities**
 first (the household's bill types: name, emoji, fee and owner, added from "+ Add utility" on
@@ -873,8 +877,8 @@ its rule and edited or removed in the Dialog; each saves on its own), then the f
 payer), **Look** (saves itself the moment a theme is picked), **Features**, **Bills**,
 **Reminders** (schedule, then the cron readout under a rule) and **Email**, then the Save row,
 and last **Leave or delete**, which is everyone's: members can leave and download the CSV
-there even though the rest of Settings is read-only for them. Every group is a panel at 20px
-padding with 16px between its fields, titled by an eyebrow on a rule, and every hint sits
+there even though the rest of Settings is read-only for them. An open row keeps 20px
+padding with 16px between its fields, and every hint sits
 under the field it explains, never loose between fields.
 
 ### Navigation
@@ -993,8 +997,7 @@ linen, "Hi, Robin" in Zen Kaku 500, the sealed PAID tag at 2px, and a 500-weight
 figure) and sheet (the 24px grid drawn on the drafting-sheet page, "Hi, Robin" in Archivo 800
 at 108%, a square PAID tag ringed at 35%, and a Martian Mono figure at 87.5%). Each card's note
 says whether it follows dark mode, and the dark-mode radios appear only when statement is
-chosen. Onboarding offers the same four choices as the site's square `.s-choice` cards, the
-fourth titled "Drafting sheet".
+chosen. Onboarding doesn't ask (since 2026-12-28): a new household starts on the default, sheet.
 
 ### Trends Chart
 A line per bill type on a panel, by statement month, at most 12 months ending this month: 2px
@@ -1020,16 +1023,25 @@ rule, 8% rules between rows, no zebra striping, right-aligned amounts, and the l
 unruled. On a phone it reflows into ledger cards (see Layout).
 
 ### Summary Strip (signature)
-One panel split into three cells divided by soft rules. Each cell holds an eyebrow, a 1.7rem
-mono figure, and a muted caption that says it in words ("across 2 unpaid bills", "all settled
-up"). It is the first thing on the dashboard and the answer to "what do I owe". When the next
-due date has passed, its caption says so in the unpaid color ("Water · 2 days late"). When
-nothing is due from the viewer but they're owed on an open bill (the single payer, or any
-owner), Next due is the soonest of those and who hasn't paid ("Electric · Sam hasn't paid
-you"). An empty figure reads "None" in muted ink, never a dash.
+One panel with the totals and nothing else: "You owe" and, when the viewer is owed something,
+"Owed to you" beside it at every width, divided by a soft rule. Each is a plain label over a
+1.7rem mono figure; a muted caption appears only at zero ("all settled up", "everyone's paid you
+back"). The single payer sees only "Owed to you". Next due, the bill count and today's date used
+to stand here and went on 2026-12-28: the rows below already carry the dates, and nobody acts on
+a count.
+
+### Overview Rows
+Under the strip, a row per open bill, soonest due first, in up to two titled panels: "You owe"
+and "Owed to you" ("Your bills" with the payer's own check-off on). A row is the bill's name over
+one muted line that is its whole status ("to Casey, due Jan 2"; "$20.00 each, due Jan 9"), then
+the share, or the check-offs and Remind. No column heads, no due chip and no Unpaid tag: every
+row here is unpaid. The due words go ink and 600 inside the urgent window and turn the unpaid
+color once late ("3 days late"). The full table, with both chips, is on Bills.
 
 ### House Ledger
-One row per direction, as recorded: "Alex owes you $30.00", "You owe Alex $12.00". The money
+Folded under the rows as one line, "Who owes whom in the whole house", since the viewer's own part
+is already above; absent when nobody owes anyone and for the single payer. Open, it is one row
+per direction, as recorded: "Alex owes you $30.00", "You owe Alex $12.00". The money
 on every surface is gross and agrees with the strip, the bills page and the reminders. When two
 people owe each other their rows sit together, followed by one muted 0.75rem line: "Settling
 at once? Alex pays you $18.00 and you both check off each other's bills." The net never
@@ -1065,7 +1077,7 @@ without opting in.
 
 ## Public Site: The Drafting Sheet
 
-**Creative North Star: "The Floor Plan"**
+**Creative North Star: "The Drafting Sheet"**
 
 The signed-out site (`/`, `/how-it-works`, `/about`, `/login`'s email and code steps, the
 `app/(site)` route group) and the person's own pages outside any household (`/account`,
@@ -1073,10 +1085,10 @@ The signed-out site (`/`, `/how-it-works`, `/about`, `/login`'s email and code s
 `SiteShell`) are a visual world of their own, separate from the household themes, the way a
 theme marketplace's own homepage is not one of its themes; since 2026-10-12 a household can
 also wear it, as the `sheet` theme documented above. A page that belongs to no household has no
-theme to wear, so it wears the site's. The household is drawn as an apartment floor plan on a cool white drafting
-sheet: each bill is a utility line that runs from the meters along the hall and drops into every
-room that splits it, and each share is written in the room like a dimension. Black ink and four
-sidewalk-locate utility colors are the whole palette. Tone comes from hatching, never tints.
+theme to wear, so it wears the site's. Black ink on a cool white
+sheet, wide heavy type and square 1.5px frames are the whole look. Until 2026-12-28 the home page
+drew a sample household as an interactive floor plan with the bills as utility lines; it was
+handsome and took decoding, so the page now shows what a person sees once they're in.
 
 **Boundary.** The site itself reads every token below from `app/(site)/site.css`, scoped to
 `html[data-site]` (set by the site's own root layout, `app/(site)/layout.tsx`, which never
@@ -1090,9 +1102,7 @@ reaches a household page only through `[data-theme="sheet"]` and reaches email o
 the site's own markup (`.s-*`) never appears on a household page.
 
 **Key Characteristics:**
-- One-bit palette: ink on sheet, with color reserved for the four utility lines.
-- Every utility has a color, a dash pattern and a name, so color is never the only cue.
-- Size is billing: share figures are the largest type on the page, all the same size.
+- One-bit palette: ink on sheet. The utility colors survive as chart lines in the `sheet` theme.
 - Square, inked, 1.5px-ruled everything. No radius, no shadow.
 - Light only.
 
@@ -1100,27 +1110,17 @@ the site's own markup (`.s-*`) never appears on a household page.
 
 - **Drafting Sheet** (#f3f5f4): the page and the sheet frame's ground, under a 24px grid of ink
   at 4.5% opacity. Also the browser `theme-color`.
-- **Sheet Highlight** (#fbfcfb): rooms, share chips, fields, the inner pages' close panel, step
+- **Sheet Highlight** (#fbfcfb): the sample overview, fields, the inner pages' close panel, step
   asides, and the text on ink buttons.
-- **Ink** (#111315): text, every rule and frame, the wall poché, the primary button fill. Hover
+- **Ink** (#111315): text, every rule and frame, the primary button fill. Hover
   on an ink button lightens to #2b3036.
-- **Ink 2** (#4a5056): secondary text (ledes, prose, captions, drawing labels, inactive nav
+- **Ink 2** (#4a5056): secondary text (ledes, prose, captions, inactive nav
   and footer links).
-- **Rules**: ink at 20% for hairlines between list rows and around unselected bill tabs, ink at
+- **Rules**: ink at 20% for hairlines between list rows, ink at
   10% for hatching.
-- **Utility locate colors**, line work only, never text or fills:
-  - **Electric** (#d6231b), dash `13 3 3 3` (dash-dot).
-  - **Gas** (#d29c00), dash `9 5` (even dashes).
-  - **Water** (#1b5ecf), dash `1.5 4.5` (dotted). Water blue doubles as the focus ring (2px,
-    2px offset; 0 offset on fields).
-  - **Wifi** (#ec6612), dash `15 3 1.5 3 1.5 3` (dash-dot-dot).
+- **Electric** (#d6231b) marks an alert's edge and the operator's destructive button; **Water**
+  (#1b5ecf) is the focus ring (2px, 2px offset; 0 offset on fields). Neither colors anything else.
 - **Highlighter** (yellow `rgba(242, 196, 0, 0.42)`): text selection only, with ink text.
-
-**The Locate Code Rule.** A utility color always travels with its dash pattern and its name (the
-tab swatch, the trunk, the drop, the lane label). Color alone never carries meaning, and the
-four colors never color text, fills or backgrounds. Two rules may be drawn in it: the selected
-tab's 3px bottom rule, and the 3px border of the chip belonging to whoever fronted the bill,
-which is how the owner's room reads at a glance.
 
 **The Hatching Rule.** When a surface needs tone it comes from 45° hatching (1px ink at 10%
 every 8 to 9px). Never a tinted fill. The home page currently needs none: it is ink on sheet.
@@ -1132,53 +1132,31 @@ every 8 to 9px). Never a tinted fill. The home page currently needs none: it is 
 expanded and heavy: the home H1 800 at 112% width, clamp(2.2rem to 3.6rem), line-height 1.02,
 -0.028em, max 18ch; inner-sheet H1s clamp(2.4rem to 4.2rem); H2 800 at 108%, clamp(1.7rem to
 2.4rem), max 22ch; H3 700 at 1.08rem. The wordmark is 800 at 118% (1.1rem in the footer). Body
-prose 1.04rem / 1.6 in ink 2, max 62ch; the home lede up to 1.15rem, max 56ch; buttons and
-bill tabs 650.
+prose 1.04rem / 1.6 in ink 2, max 62ch; the home lede up to 1.15rem, max 56ch; buttons 650.
 
 **Figures and labels:** Martian Mono with its width axis (`--nf-martian`), tabular figures,
-condensed: 87.5% for amounts, room numbers and the sample note, 75% for the share figures, 85%
-for step numbers. Labels (room numbers, the meter tag, the sample note, the 404's number) are
-uppercase at 0.58 to 0.66rem with 0.06 to 0.1em tracking. These are drawing annotations that
-name the thing beside them, not section kickers; nothing else on the site is set in mono.
-
-**The Size Is Billing Rule.** On the plan, the share figures (mono 600 at 75% width,
-clamp(2.1rem, 0.9rem + 5.2cqi, 3.5rem)) outweigh the H1. Every figure is the same size and
-every chip the same width (16rem, or the room's width), so selecting a bill never reflows the
-sheet; the owner is told by color, not size. The currency sign sits at 0.6em, raised. A
-checked-off share keeps its size, drops to ink 2 and takes a 2px strike.
+condensed: 87.5% for amounts in step asides, 85% for step numbers. Labels (`.s-key`) are
+uppercase at 0.66rem with 0.06em tracking. The sample overview on the home page is the exception:
+its amounts are Archivo with tabular figures, so the card reads as one plain thing.
 
 ### Layout
 
-**Pitch first, then the one drawing.** The home page reads top to bottom inside a 1360px wrap
-(16px gutters, 28px from 640px): a plain hero (H1, lede ending in the facts, the signup as one
-row with its small print on one line) with no frame around it, then the sheet, the page's only
-frame: 1.5px ink on the 24px grid, up to 1100px wide and left-aligned with the hero, holding
-the plan and nothing else. Price and
-"never moves money" live in the lede, not in a table. There is no sidebar at any width.
+**Pitch beside proof.** The home page is a 1360px wrap (16px gutters, 28px from 640px): from
+900px the pitch (H1, two-sentence lede, the signup) stands beside `.s-sample`, the demo
+household's overview in miniature, 1.15 to 0.85 with a 64px gap; below that the sample follows
+the signup. The sample is the page's only frame: 1.5px ink on sheet highlight, "You owe" and its
+total at 2.6rem, two rows, then "Owed to you" and one row, hairlines between. It is text, not a
+control: the way to try it is the demo link. Names and amounts match `lib/demo.ts`.
 
-**Poché walls.** The plan is a CSS grid whose background is ink; the grid gap is the wall
-(7px, 8px from a 720px container) and each room is a sheet-highlight cell. Four bedrooms sit
-two above and two below a hall (104px, 116px tall) where the trunks run in lanes and the
-meters stand at the hall's end, the same four rooms at every width: no decorative rooms.
-Bottom-row rooms reverse their stack so the share sits by the hall wall. Above the rooms one
-bar: a tab per bill on the left, the mode toggle on the right; below them one line, the split
-in words with the sample note at its end.
-
-**The Lane Label Rule.** Only the selected bill's lane is labeled (name and total); the others
-are named by their tabs. The label is set in the rightmost gap along the hall that is clear of
-every drop, measured from its rendered width, and haloed in sheet highlight (4px paint-order
-stroke) so a drop passes under it, never through it. Fall back to beside the meters.
-
-**Below the sheet** the home page says three things and stops: three facts in one row from
-760px under a single 1.5px rule, one line on reminders handing off to How it works, then the
-close (a rule, the heading and the signup side by side from 900px). What How it works already
+**Below it** the home page says three things and stops: three facts in one row from
+760px under a single 1.5px rule, and one line on reminders handing off to How it works. The
+signup appears once. What How it works already
 covers is not repeated here. The inner pages keep their calmer rhythm: sections of 64px (96px
 from 640px) divided by 20% rules, a 5:7 split from 900px with a sticky heading, numbered notes
 and steps with mono counters, and a framed close panel.
 
-**Phone reflow.** The order is the same, the pieces stack: H1, lede, the signup as a column,
-then the sheet with the bill tabs 2 by 2 and the mode toggle full width above the 2 by 2 rooms,
-the facts one under another, the close, and the footer as a column. The header stays one row
+**Phone reflow.** The order is the same, the pieces stack: H1, lede, the signup as a column, the
+sample, the facts one under another, and the footer as a column. The header stays one row
 at every width: wordmark, two page links, Sign in; the demo button appears from 640px because
 the hero's demo link is a thumb away on a phone, and the signed-in button says "Open" (or
 "Set up") below 640px and "Open your household" from there, the long label kept as its
@@ -1188,14 +1166,12 @@ accessible name.
 
 Flat and light only (`color-scheme: light`; there is no dark sheet: it is a sheet of paper and
 the figures must read on it at a glance). Depth is line weight: 1.5px ink for frames, fields,
-buttons and section tops, 1px for internal divisions, 20% ink for hairlines. The owner's share
-chip uses a 3px border in the bill's color instead of any lift. No shadows anywhere.
+buttons and section tops, 1px for internal divisions, 20% ink for hairlines. No shadows anywhere.
 
 ### Shapes
 
 Square. No radius on buttons, fields, chips, frames or panels (`border-radius: 0` is explicit
-on inputs). Terminals at the end of a drop are 9px squares for the owner (filled ink) and 3.5px
-radius circles for splitters (filled in the utility color), both outlined in ink.
+on inputs).
 
 ### Components
 
@@ -1209,21 +1185,13 @@ radius circles for splitters (filled in the utility color), both outlined in ink
   640px (max 560px), with one line of small print below in ink 2 that also carries the demo
   link; the field's label is for assistive tech, the heading above is its visible label.
 - **Text links:** 600 weight, underline 1.5px at 4px offset in rule color, inking on hover.
-- **Segmented toggle:** two equal ink-bordered cells; the pressed one fills ink.
-- **Bill tabs:** a toggle per utility with its dashed swatch and name only (its total and who
-  fronts it appear on the plan once selected, and in the tab's accessible name); 42px tall,
-  bordered in 20% ink; the selected one takes an ink border, sheet-highlight ground and a 3px
-  bottom rule in its color. Two by two under a 560px container, one row above.
-- **Share chip:** a button in the room with the figure, a drawn checkbox and a caption ("owes
-  Jordan · due Oct 13"), 16rem wide; the owner's chip is ruled 3px in the bill's color, its
-  caption in ink ("fronted $104.12 · owed back"), and is not a toggle.
 - **Site nav:** the wordmark (the way home) and two plain Archivo links, How it works and
   About, in ink 2; the current page inks its label and takes a 2.5px ink underline that sits
   on the header's rule. No sheet numbers. `lib/site.ts` holds the links.
 - **Your pages** (`.s-account`): the sign-in column, 640px wide, for account, your households
   and onboarding: a mono key line (the email, or "Welcome to Lejer"), the H1, then forms in
   `.s-form` / `.s-field` (label, 48px field, one line of small print). **Choice cards**
-  (`.s-choice`, mode and theme): the bill tabs' language, a 20% rule at rest and, when chosen,
+  (`.s-choice`, mode and the utilities): a 20% rule at rest and, when chosen,
   the ink border with a 3px ink rule along the bottom; the native radio stays, inked. **Cards**
   (`.s-card`, one per calendar): the title block's frame on sheet highlight, a hairline before
   the reset. **Ruled list** (`.s-list`, your households): a 1.5px rule on top, hairlines between
@@ -1233,8 +1201,7 @@ radius circles for splitters (filled in the utility color), both outlined in ink
 - **Footer strip:** one row under a 1.5px rule: the wordmark, the page links plus Sign in (or
   Your households) and Try the demo, and "© year Built by" with `BRAND.legalName` linked to
   `BRAND.legalUrl` at the far end; a column under 640px.
-- **Close:** on the home page a 1.5px rule, the heading and prose beside the signup from
-  900px; on the inner pages a framed panel on sheet highlight, heading and prose beside the
+- **Close** (inner pages): a framed panel on sheet highlight, heading and prose beside the
   signup from 900px, divided by a 1px ink rule.
 
 - **Operator admin** (`/admin`, `.s-admin`, 2026-10-18): the sheet's full width, in five
@@ -1264,23 +1231,14 @@ radius circles for splitters (filled in the utility color), both outlined in ink
 
 ### Motion
 
-**Pencil, then ink.** Selecting a bill, or switching modes, redraws every drop: a 1px ink pencil
-line draws along the path (520ms, cubic-bezier(0.16, 1, 0.3, 1)) and fades, then the colored
-ink line appears (260ms ease-out) 300ms later, staggered 110ms per room. Trunks brighten from
-40% to full opacity on selection (200ms). A checked-off or owner drop turns solid and heavier
-(3.5px). The global reduced-motion rule in `app/globals.css`, which the site also loads, cuts
-all of it to an instant.
+Color transitions only (120ms). The global reduced-motion rule in `app/globals.css`, which the
+site also loads, cuts them to an instant.
 
 ### Do's and Don'ts (site only)
 
 - **Do** keep the site's own tokens in `app/(site)/site.css` under `html[data-site]`. Their
   household copy is the `sheet` theme in `lib/theme-tokens.ts`; change both when the palette
   moves, and never make the site read the household stylesheet.
-- **Do** give any new utility or line all three cues: a locate color, a distinct dash pattern
-  and a name.
-- **Do** set every amount, sheet number and drawing label in Martian Mono with tabular figures
-  at a condensed width.
-- **Do** keep share figures bigger than the H1, all one size, and mark the owner by color.
 - **Do** add a new public page to `SITE_LINKS` in `lib/site.ts` (the header and footer map
   over it) and to `SITE_PAGES` so the proxy lets it through.
 - **Don't** put statement, peach or japandi on a site page, or the site's `.s-*` markup on a
@@ -1288,8 +1246,7 @@ all of it to an instant.
 - **Don't** tint a surface for tone. Hatch it.
 - **Don't** round a corner or add a shadow.
 - **Don't** add a dark scheme to the site.
-- **Don't** use a utility color for text or a fill.
-- **Don't** add a second frame, a sidebar or a key/value table to the home page. The sheet is
+- **Don't** add a second frame, a sidebar or a key/value table to the home page. The sample is
   the only framed thing; everything else is plain type on the page.
 
 ## Do's and Don'ts

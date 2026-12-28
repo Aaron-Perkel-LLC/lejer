@@ -2200,7 +2200,7 @@
     },
     "site": {
       "name": "Public Site: The Drafting Sheet",
-      "northStar": "The Floor Plan",
+      "northStar": "The Drafting Sheet",
       "scope": "app/(site) pages (/, /how-it-works, /about, /login) and the person's pages (app/(app)). The site reads its tokens from app/(site)/site.css on html[data-site]; the same values are also the `sheet` household theme (lib/theme-tokens.ts, DESIGN.md frontmatter sheet-*, colorMeta sheet-*), which reaches household pages only as [data-theme=\"sheet\"] and email only through emails/Shell.tsx. The site never reads the household stylesheet.",
       "colorScheme": "light only",
       "palette": {
@@ -2450,9 +2450,9 @@
       "name": "Summary Strip",
       "kind": "card",
       "refersTo": "statement-panel",
-      "description": "Signature: one panel, three cells split by hairlines; eyebrow, 1.7rem mono figure, plain-words caption.",
-      "html": "<div class=\"ds-strip\"><div><span class=\"ds-eyebrow\">You owe</span><div class=\"ds-figure\">$84.17</div><div class=\"ds-cap\">across 2 unpaid bills</div></div><div><span class=\"ds-eyebrow\">Next due</span><div class=\"ds-figure\">Oct 18</div><div class=\"ds-cap\">Electric</div></div><div><span class=\"ds-eyebrow\">Bills on record</span><div class=\"ds-figure\">13</div><div class=\"ds-cap\">since June</div></div></div>",
-      "css": ".ds-strip{display:grid;grid-template-columns:repeat(3,1fr);background:var(--panel, #fff);border:1px solid var(--line-soft, rgba(27,37,48,.08));border-radius:6px;font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;color:var(--ink, #1b2530)}.ds-strip>div{padding:16px 20px}.ds-strip>div+div{border-left:1px solid var(--line-soft, rgba(27,37,48,.08))}.ds-eyebrow{display:block;margin-bottom:4px;font:500 0.7rem 'IBM Plex Mono',ui-monospace,Menlo,monospace;text-transform:uppercase;letter-spacing:.14em;color:var(--ink-muted, #5b6875)}.ds-figure{font:600 1.7rem/1.25 'IBM Plex Mono',ui-monospace,Menlo,monospace;font-variant-numeric:tabular-nums}.ds-cap{margin-top:2px;font-size:.75rem;color:var(--ink-muted, #5b6875)}"
+      "description": "Signature: one panel, the totals and nothing else; a plain label over a 1.7rem mono figure, two cells split by a hairline when something is owed both ways.",
+      "html": "<div class=\"ds-strip\"><div><div class=\"ds-label\">You owe</div><div class=\"ds-figure\">$26.39</div></div><div><div class=\"ds-label\">Owed to you</div><div class=\"ds-figure\">$40.00</div></div></div>",
+      "css": ".ds-strip{display:grid;grid-template-columns:repeat(2,1fr);background:var(--panel, #fff);border:1px solid var(--line-soft, rgba(27,37,48,.08));border-radius:6px;font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;color:var(--ink, #1b2530)}.ds-strip>div{padding:16px 20px}.ds-strip>div+div{border-left:1px solid var(--line-soft, rgba(27,37,48,.08))}.ds-label{font-size:.875rem}.ds-figure{font:600 1.7rem/1.25 'IBM Plex Mono',ui-monospace,Menlo,monospace;font-variant-numeric:tabular-nums}"
     },
     {
       "name": "Ledger Table",
@@ -2502,9 +2502,9 @@
       "name": "Framed Primary Panel (sheet)",
       "kind": "card",
       "refersTo": "sheet-panel",
-      "description": "The page's one framed thing under sheet: .panel-primary takes a 1.5px solid ink border (a plain panel elsewhere). Shown as the summary strip: Martian Mono eyebrows at 0.66rem and figures at 1.7rem, both condensed to 87.5%, cells divided by 10% rules, square corners, no shadow.",
-      "html": "<div class=\"ds-sframe\"><div class=\"ds-scell\"><span class=\"ds-seyebrow\">You owe</span><span class=\"ds-sfig\">$21.09</span><span class=\"ds-scap\">to Alex, across 1 unpaid bill</span></div><div class=\"ds-scell\"><span class=\"ds-seyebrow\">Next due</span><span class=\"ds-sfig\">Oct 5</span><span class=\"ds-scap\">Water · <b>7 days late</b></span></div><div class=\"ds-scell\"><span class=\"ds-seyebrow\">Bills on record</span><span class=\"ds-sfig\">2</span><span class=\"ds-scap\">in this household</span></div></div>",
-      "css": ".ds-sframe{display:grid;grid-template-columns:repeat(3,1fr);background:#fbfcfb;border:1.5px solid #111315;border-radius:0;color:#111315;font-family:Archivo,system-ui,sans-serif}.ds-scell{display:flex;flex-direction:column;gap:4px;padding:16px 20px;border-left:1px solid rgba(17,19,21,.1)}.ds-scell:first-child{border-left:0}.ds-seyebrow{font:500 .66rem 'Martian Mono',ui-monospace,Menlo,monospace;font-stretch:87.5%;text-transform:uppercase;letter-spacing:.06em;color:#4a5056}.ds-sfig{font:600 1.7rem/1.25 'Martian Mono',ui-monospace,Menlo,monospace;font-stretch:87.5%;font-variant-numeric:tabular-nums}.ds-scap{font-size:.75rem;color:#4a5056}.ds-scap b{font-weight:500;color:#c4221a}"
+      "description": "The page's one framed thing under sheet: .panel-primary takes a 1.5px solid ink border (a plain panel elsewhere). Shown as the summary strip: plain labels over Martian Mono figures at 1.7rem condensed to 87.5%, cells divided by 10% rules, square corners, no shadow.",
+      "html": "<div class=\"ds-sframe\"><div class=\"ds-scell\"><span class=\"ds-slabel\">You owe</span><span class=\"ds-sfig\">$26.39</span></div><div class=\"ds-scell\"><span class=\"ds-slabel\">Owed to you</span><span class=\"ds-sfig\">$40.00</span></div></div>",
+      "css": ".ds-sframe{display:grid;grid-template-columns:repeat(2,1fr);background:#fbfcfb;border:1.5px solid #111315;border-radius:0;color:#111315;font-family:Archivo,system-ui,sans-serif}.ds-scell{display:flex;flex-direction:column;gap:4px;padding:16px 20px;border-left:1px solid rgba(17,19,21,.1)}.ds-scell:first-child{border-left:0}.ds-slabel{font-size:.875rem}.ds-sfig{font:600 1.7rem/1.25 'Martian Mono',ui-monospace,Menlo,monospace;font-stretch:87.5%;font-variant-numeric:tabular-nums}.ds-scap{font-size:.75rem;color:#4a5056}.ds-scap b{font-weight:500;color:#c4221a}"
     },
     {
       "name": "Primary Button + Ringed Tags (sheet)",

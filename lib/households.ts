@@ -154,6 +154,9 @@ export function slugify(name: string): string {
   );
 }
 
+/** Where onboarding starts when the browser gives no zone we know (also the column default). */
+export const DEFAULT_TIMEZONE = "America/New_York";
+
 /**
  * The utilities onboarding offers (/new), each checked to start, in this order. The emoji is the
  * field's starting value, which the creator can change or clear (a utility's emoji is optional).

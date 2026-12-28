@@ -10,12 +10,17 @@ import path from "node:path";
 import { billPdfKey, blobExists, putBillPdf } from "@/lib/blob";
 import { BRAND, appUrl } from "@/lib/brand";
 import { launchHeading } from "@/lib/gate";
+import { DEFAULT_TIMEZONE } from "@/lib/households";
 import { householdPath } from "@/lib/paths";
 import { HOUSEHOLD_COOKIE, SESSION_COOKIE, createSessionToken } from "@/lib/session";
+import { DEFAULT_THEME } from "@/lib/theme";
 import { signUnsubscribe } from "@/lib/unsubscribe";
 import { type Fixture, RUN, type Results, type Sql, addMember, email, makeHousehold } from "./harness";
 
 const ROOT = path.join(import.meta.dirname, "..", "..");
+/** What only the overview shows: its greeting, and (ledger mode, while anyone owes) the folded ledger. */
+const OVERVIEW = ">Hi, ";
+const LEDGER = "Who owes whom in the whole house";
 const PDF = new TextEncoder().encode(`%PDF-1.4\n% verify ${RUN}\n1 0 obj<<>>endobj\ntrailer<<>>\n%%EOF\n`);
 
 // The server runs on a fixed port in its own process group, recorded in a pidfile. A verify run
@@ -608,13 +613,15 @@ async function suite(r: Results, owner: Sql, server: Server, id: (file: string, 
   await owner`INSERT INTO bill_debts (household_id, bill_id, person_id) VALUES (${n.id}, ${water.id}, ${n.admin.membershipId})`;
   text = (await (await get(N(), await cookieFor(n.admin.userId))).text()).replaceAll("<!-- -->", "");
   r.check("both directions show as recorded ($40.00 owed to the admin, $15.00 owed by them), never $25.00 as a row",
-    text.includes("$40.00") && text.includes("$15.00") && !/figure font-semibold">\$25\.00/.test(text), text.match(/house ledger[\s\S]{0,1500}/)?.[0].replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").slice(0, 300));
+    text.includes("$40.00") && text.includes("$15.00") && !/figure font-semibold">\$25\.00/.test(text), text.match(/Who owes whom in[\s\S]{0,1500}/)?.[0].replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").slice(0, 300));
   r.check("…and the net only in the hint: \"Member hn pays you $25.00 and you both check off each other's bills\"",
     /Settling at once\? Member hn pays you[\s\S]{0,80}\$25\.00[\s\S]{0,40}and you both check off each other(&#x27;|')s bills/.test(text));
   await owner`UPDATE bill_debts SET paid_at = now() WHERE bill_id = ${water.id}`;
   text = (await (await get(N(), await cookieFor(n.admin.userId))).text()).replaceAll("<!-- -->", "");
-  r.check("owing nothing, an owner's Next due is the soonest bill owed to them, and who hasn't paid",
-    /Next due[\s\S]{0,400}Gas · Member hn hasn(&#x27;|')t paid you/.test(text), text.match(/Next due[\s\S]{0,600}/)?.[0].replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").slice(0, 160));
+  r.check("owing nothing, an owner's overview says so once, with what they're owed on a row that says when it's due",
+    /You owe<\/div>[\s\S]{0,120}\$0\.00[\s\S]{0,120}all settled up/.test(text) && /id="owed-to-you"[\s\S]{0,500}Gas<\/div>[\s\S]{0,200}\$40\.00<\/span> each, /.test(text) && !text.includes('id="you-owe"'),
+    text.match(/id="owed-to-you"[\s\S]{0,700}/)?.[0].replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").slice(0, 200));
+  r.check("…and none of what the rows already say: no Unpaid tag, Next due or Bills on record", !/>Unpaid<|Next due|Bills on record/.test(text));
   text = await (await get(N("/household"), await cookieFor(n.admin.userId))).text();
   r.check("member controls open the shared dialog (no <details> disclosure), named for the member",
     !/<summary[^>]*>Edit</.test(text) && text.includes('aria-label="Edit Member hn"') && /<dialog[^>]*class="dialog/.test(text));
@@ -644,7 +651,7 @@ async function suite(r: Results, owner: Sql, server: Server, id: (file: string, 
     return { status: x.status, html: (await x.text()).replaceAll("<!-- -->", "") };
   };
   let pg = await page(A(), aMember);
-  r.check("dashboard renders for a member with their balance", pg.status === 200 && pg.html.includes("You owe") && pg.html.includes("The house ledger"), pg.status);
+  r.check("dashboard renders for a member with their balance", pg.status === 200 && pg.html.includes("You owe") && pg.html.includes(OVERVIEW), pg.status);
   pg = await page(A("/bills"), aMember);
   r.check("the bills page renders for a member (read-only checkboxes on others' bills)", pg.status === 200 && pg.html.includes("Paid back") && pg.html.includes("disabled"), pg.status);
   pg = await page(A("/household"), aAdmin);
@@ -661,17 +668,18 @@ async function suite(r: Results, owner: Sql, server: Server, id: (file: string, 
   // 200; what matters is that the not-found UI renders instead of the documents.
   r.check("…and renders not-found when it's off", (pg.status === 404 || pg.html.includes("could not be found")) && !pg.html.includes("The lease, insurance"), pg.status);
   pg = await page("/demo", "");
-  r.check("/demo: the demo dashboard renders from memory, no cookie needed", pg.status === 200 && pg.html.includes("Demo House") && pg.html.includes("The house ledger"));
+  r.check("/demo: the demo dashboard renders from memory, no cookie needed", pg.status === 200 && pg.html.includes("Demo House") && pg.html.includes(LEDGER));
   r.check("…with its links inside /demo", pg.html.includes('href="/demo/bills"'));
   pg = await page("/demo/bills", aMember);
   r.check("…and a signed-in visitor sees the demo there too, not their own household", pg.html.includes('class="wordmark">Demo House<') && !pg.html.includes('class="wordmark">Verify HA<'));
 
   r.section("http: the site flow (household URLs)");
   pg = await page("/", aMember);
-  r.check("signed in, / is still the public home page", pg.status === 200 && pg.html.includes("data-site") && !pg.html.includes("The house ledger"), pg.status);
+  r.check("signed in, / is still the public home page", pg.status === 200 && pg.html.includes("data-site") && !pg.html.includes(LEDGER), pg.status);
   r.check("…whose header opens the household", pg.html.includes(`href="${A()}"`) && pg.html.includes("Open your household"));
   pg = await page("/", "");
   r.check("signed out, / offers Sign in and the demo", pg.html.includes('href="/login"') && pg.html.includes('href="/demo"') && !pg.html.includes("Open your household"));
+  r.check("…beside a sample overview", pg.html.includes("s-sample") && pg.html.includes("$26.39"));
   r.check("…and its form says Get started, with the one-line code hint", pg.html.includes(">Get started</button>") && pg.html.includes("New or returning, we&#x27;ll email you a 6-digit code.") && !pg.html.includes("Email me a code"));
   r.check("…and the footer carries the legal line: Contact (mailto) and Privacy", pg.html.includes(`href="mailto:${BRAND.contactEmail}"`) && pg.html.includes('href="/privacy"') && pg.html.includes(BRAND.legalName));
   pg = await page(A(), aMember);
@@ -776,6 +784,7 @@ async function suite(r: Results, owner: Sql, server: Server, id: (file: string, 
   pg = await page(A("/household/settings"), aMember);
   r.check("a member sees settings read-only", pg.status === 200 && pg.html.includes("Only a household admin can change these") && !pg.html.includes("Save settings"), pg.status);
   pg = await page(A("/household/settings"), aAdmin);
+  r.check("each group is a closed row that says what it's set to", /<details[^>]*id="reminders"(?![^>]*\sopen)[^>]*>/.test(pg.html) && /<details[^>]*id="email"/.test(pg.html) && pg.html.includes("On, around "));
   r.check("an admin gets the form, with the schedule in plain words", pg.status === 200 && pg.html.includes("Save settings") && pg.html.includes("Once it&#x27;s late, one every 3 days"), pg.status);
   res = await callAction(A("/household/settings"), saveSettings, { state: { errors: [] }, form: settingsForm() }, aMember);
   text = await res.text();
@@ -880,31 +889,33 @@ async function suite(r: Results, owner: Sql, server: Server, id: (file: string, 
 
   r.section("http: onboarding picks utilities, then sends the creator to the tour");
   // A real /new post: the column default (0010) turns the tour on, createHousehold() leaves the
-  // creator's welcomed_at NULL, and the action redirects to the tour. Gas keeps its emoji with a
-  // fee, Water's emoji is cleared, Electric and Internet are unchecked (their fields still post).
+  // creator's welcomed_at NULL, and the action redirects to the tour. Electric and Internet are
+  // unchecked. A browser zone we don't know falls back rather than refusing.
   const [founder] = await owner<{ id: number }[]>`INSERT INTO users (email, name) VALUES (${email("hfounder")}, 'Founder') RETURNING id`;
   const founderCookie = await cookieFor(founder.id);
   const createHh = id("app/(app)/new/actions.ts", "createHouseholdAction");
-  const onboard = { name: "Founder", householdName: `verify-${RUN}-onboard`, mode: "single_payer", theme: "sheet", timezone: "UTC" };
-  res = await formPost("/new", createHh, { ...onboard, utilities: ["gas", "water"], emoji_gas: "🔥", fee_gas: "abc", emoji_water: "" }, founderCookie);
-  const [{ n: refusedMade }] = await owner<{ n: number }[]>`SELECT count(*)::int AS n FROM households WHERE slug = ${onboard.householdName}`;
-  r.check("a bad processing fee comes back to /new with the reason, and makes nothing", res.status === 303 && (res.headers.get("location") ?? "").startsWith("/new?err=") && refusedMade === 0, res.headers.get("location"));
-  res = await formPost("/new", createHh, {
-    ...onboard, utilities: ["gas", "water"],
-    emoji_gas: "🔥", fee_gas: "1.50", emoji_electric: "⚡", fee_electric: "9", emoji_internet: "🌐", fee_internet: "0", emoji_water: "", fee_water: "",
-  }, founderCookie);
-  const [made] = await owner<{ id: number; slug: string; tour: boolean; welcomed: Date | null; mid: number }[]>`
-    SELECT h.id, h.slug, h.feature_welcome_tour AS tour, m.welcomed_at AS welcomed, m.id AS mid
+  const onboard = { name: "Founder", householdName: `verify-${RUN}-onboard`, mode: "single_payer", timezone: "Not/AZone" };
+  pg = await page("/new", founderCookie);
+  r.check("/new asks four things: no look, emoji, fee or time zone to pick",
+    ["name", "householdName", "mode", "utilities"].every((f) => pg.html.includes(`name="${f}"`)) && !/name="(theme"|emoji_|fee_)/.test(pg.html) && !/<select[^>]*name="timezone"/.test(pg.html));
+  res = await formPost("/new", createHh, { ...onboard, householdName: "", utilities: ["gas", "water"] }, founderCookie);
+  const [{ n: refusedMade }] = await owner<{ n: number }[]>`SELECT count(*)::int AS n FROM memberships WHERE user_id = ${founder.id}`;
+  r.check("no household name comes back to /new with the reason, and makes nothing", res.status === 303 && (res.headers.get("location") ?? "").startsWith("/new?err=") && refusedMade === 0, res.headers.get("location"));
+  res = await formPost("/new", createHh, { ...onboard, utilities: ["gas", "water"] }, founderCookie);
+  const [made] = await owner<{ id: number; slug: string; theme: string; tz: string; tour: boolean; welcomed: Date | null; mid: number }[]>`
+    SELECT h.id, h.slug, h.theme, h.timezone AS tz, h.feature_welcome_tour AS tour, m.welcomed_at AS welcomed, m.id AS mid
     FROM households h JOIN memberships m ON m.household_id = h.id AND m.user_id = ${founder.id}
     WHERE h.slug = ${onboard.householdName}`;
   r.check("a household made through /new has the tour on, and its creator hasn't seen it", res.status === 303 && !!made && made.tour && made.welcomed === null, made ?? res.status);
   if (made) {
+    r.check("…in the default look, on the fallback time zone", made.theme === DEFAULT_THEME && made.tz === DEFAULT_TIMEZONE, made);
     const M = (p = "") => householdPath(made, p);
     r.check("…and the creator is sent straight to the tour", res.headers.get("location") === M("/welcome"), res.headers.get("location"));
     const types = await owner<{ name: string; emoji: string | null; fee: number; ownerId: number }[]>`
       SELECT name, emoji, processing_fee::float8 AS fee, owner_id AS "ownerId" FROM bill_types WHERE household_id = ${made.id} ORDER BY name`;
-    r.check("only the checked utilities exist, each owned by the creator, with its emoji (or none) and fee",
-      JSON.stringify(types) === JSON.stringify([{ name: "Gas", emoji: "🔥", fee: 1.5, ownerId: made.mid }, { name: "Water", emoji: null, fee: 0, ownerId: made.mid }]), types);
+    r.check("only the checked utilities exist, each owned by the creator, with its usual emoji and no fee",
+      JSON.stringify(types) === JSON.stringify([{ name: "Gas", emoji: "🔥", fee: 0, ownerId: made.mid }, { name: "Water", emoji: "💧", fee: 0, ownerId: made.mid }]), types);
+    await owner`UPDATE bill_types SET emoji = NULL WHERE household_id = ${made.id} AND name = 'Water'`; // as Settings saves an emptied field
     pg = await page(M("/welcome"), founderCookie);
     r.check("the tour opens on the household's own utilities, with no blank where Water's emoji would be",
       pg.status === 200 && pg.html.includes("Step 1 of") && /animation-delay:[^"]*"><span class="text-2xl" aria-hidden="true">🔥<\/span><span class="eyebrow">Gas</.test(pg.html) && /animation-delay:[^"]*"><span class="eyebrow">Water</.test(pg.html), pg.html.match(/.{0,120}>Water<.{0,50}/)?.[0]);
@@ -950,7 +961,7 @@ async function suite(r: Results, owner: Sql, server: Server, id: (file: string, 
   }
 
   pg = await page(A(), aMember);
-  r.check("the dashboard has Apple and Google subscribe buttons for the viewer's own link", pg.html.includes(`webcal://`) && pg.html.includes("calendar.google.com/calendar/r?cid=") && pg.html.includes(encodeURIComponent(kA2)) && !pg.html.includes(encodeURIComponent((await tokenOf(a.admin.membershipId))!)));
+  r.check("the overview leaves the calendar feed to /account", !pg.html.includes("webcal://") && !pg.html.includes(encodeURIComponent(kA2)));
 
   // ---------------------------------------------------------------------------------------------
   r.section("http: disabled features are hidden and refused");
@@ -989,7 +1000,7 @@ async function suite(r: Results, owner: Sql, server: Server, id: (file: string, 
   r.section("http: the welcome tour");
   const offer = "Take the 30-second tour";
   pg = await page(A(), aMember);
-  r.check("a member who hasn't seen it lands on the overview, not the tour", pg.status === 200 && pg.html.includes("The house ledger") && !pg.html.includes("Step 1 of"), pg.status);
+  r.check("a member who hasn't seen it lands on the overview, not the tour", pg.status === 200 && pg.html.includes(OVERVIEW) && !pg.html.includes("Step 1 of"), pg.status);
   r.check("…which offers the tour in a banner linking to it", pg.html.includes(offer) && linksIn(pg.html).has(A("/welcome")));
   pg = await page(A("/bills"), aMember);
   r.check("…and other pages open straight through, without the banner", pg.status === 200 && pg.html.includes("Bills") && !pg.html.includes(offer) && !pg.html.includes("Step 1 of"), pg.status);
@@ -999,7 +1010,7 @@ async function suite(r: Results, owner: Sql, server: Server, id: (file: string, 
   [{ w }] = await owner<{ w: Date | null }[]>`SELECT welcomed_at AS w FROM memberships WHERE id = ${a.member.membershipId}`;
   r.check("finishing records it and opens the overview", w !== null && res.status === 303 && (res.headers.get("location") ?? "").endsWith(A()), res.status);
   pg = await page(A(), aMember);
-  r.check("…which no longer offers the tour", pg.html.includes("The house ledger") && !pg.html.includes(offer));
+  r.check("…which no longer offers the tour", pg.html.includes(OVERVIEW) && !pg.html.includes(offer));
   await owner`UPDATE memberships SET welcomed_at = NULL WHERE id = ${a.member.membershipId}`;
   res = await formPost(A(), finish, {}, aMember);
   [{ w }] = await owner<{ w: Date | null }[]>`SELECT welcomed_at AS w FROM memberships WHERE id = ${a.member.membershipId}`;
@@ -1009,7 +1020,7 @@ async function suite(r: Results, owner: Sql, server: Server, id: (file: string, 
   await owner`UPDATE memberships SET welcomed_at = NULL WHERE id = ${a.member.membershipId}`;
   await owner`UPDATE households SET feature_welcome_tour = false WHERE id = ${a.id}`;
   pg = await page(A(), aMember);
-  r.check("with the tour off, nobody is offered it", pg.html.includes("The house ledger") && !pg.html.includes(offer));
+  r.check("with the tour off, nobody is offered it", pg.html.includes(OVERVIEW) && !pg.html.includes(offer));
   await owner`UPDATE households SET feature_welcome_tour = true WHERE id = ${a.id}`;
   await owner`UPDATE memberships SET welcomed_at = now() WHERE id = ${a.member.membershipId}`;
   await owner`UPDATE households SET mode = 'single_payer' WHERE id = ${a.id}`;

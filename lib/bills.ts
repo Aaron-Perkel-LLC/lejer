@@ -228,19 +228,17 @@ export async function getDebtsForPage(tx: Tx, limit: number, offset: number): Pr
   return out;
 }
 
-/** What one person still owes: total, which bills, and the soonest due. */
+/** What one person still owes: the total, and on which bills. */
 export async function getMyBalance(tx: Tx, membershipId: number) {
-  const rows = await tx<{ billId: number; amount: number; dueDate: string; typeName: string }[]>`
-    SELECT b.id AS "billId", b.per_person_cost AS amount, b.due_date AS "dueDate", t.name AS "typeName"
+  const rows = await tx<{ billId: number; amount: number }[]>`
+    SELECT b.id AS "billId", b.per_person_cost AS amount
     FROM bill_debts d
     JOIN bills b ON b.id = d.bill_id
-    JOIN bill_types t ON t.id = b.type_id
     WHERE d.person_id = ${membershipId} AND d.paid_at IS NULL
     ORDER BY b.due_date, b.id`;
   return {
     amount: Math.round(rows.reduce((s, r) => s + r.amount * 100, 0)) / 100,
     billIds: rows.map((r) => r.billId),
-    nextDue: rows[0] ? { dueDate: rows[0].dueDate, typeName: rows[0].typeName } : null,
   };
 }
 

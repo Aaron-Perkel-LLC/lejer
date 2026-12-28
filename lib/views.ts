@@ -79,16 +79,12 @@ export interface Dashboard {
   splitterCount: number;
   /** Everyone in the household, pending invites included: 1 means nobody's been invited yet. */
   memberCount: number;
-  owed: { amount: number; billIds: number[]; nextDue: { dueDate: string; typeName: string } | null };
+  owed: { amount: number };
   pairs: OwedPair[];
-  /** The household's today (YYYY-MM-DD), for due chips and "days late". */
+  /** The household's today (YYYY-MM-DD), for due dates and "days late". */
   today: string;
-  /** The soonest-due bill the viewer is owed on, and who hasn't paid it: the payer's "next due". */
-  collect: { dueDate: string; typeName: string; debtors: string[] } | null;
   /** The viewer owns at least one bill type (in single_payer mode: the viewer is the payer). */
   ownsTypes: boolean;
-  /** The viewer's own calendar feed token (never anyone else's); null in the demo. */
-  calendarToken: string | null;
 }
 
 export async function loadDashboard(ctx: Ctx): Promise<Dashboard> {
@@ -96,7 +92,6 @@ export async function loadDashboard(ctx: Ctx): Promise<Dashboard> {
   if (ctx.demo) {
     const me = ctx.membership.id;
     const mine = DEMO_BILLS.filter((b) => demoDebts(b.id).some((d) => d.personId === me && !d.paid));
-    const next = [...mine].sort((a, b) => a.dueDate.localeCompare(b.dueDate))[0];
     const open = DEMO_BILLS.filter((b) => (b.ownerId === me && b.status === "unpaid") || mine.includes(b))
       .sort((a, b) => a.dueDate.localeCompare(b.dueDate) || a.id - b.id)
       .map((b) => ({ ...b, debts: demoDebts(b.id) }));
@@ -105,36 +100,25 @@ export async function loadDashboard(ctx: Ctx): Promise<Dashboard> {
       memberCount: DEMO_SPLITTERS.length,
       owed: {
         amount: Math.round(mine.reduce((s, b) => s + b.perPersonCost * 100, 0)) / 100,
-        billIds: mine.map((b) => b.id),
-        nextDue: next ? { dueDate: next.dueDate, typeName: next.typeName } : null,
       },
       pairs: demoPairs(),
       today,
-      collect: (() => {
-        const owed = DEMO_BILLS.filter((b) => b.ownerId === ctx.membership.id)
-          .map((b) => ({ b, debtors: demoDebts(b.id).filter((d) => !d.paid).map((d) => d.name) }))
-          .filter((x) => x.debtors.length > 0)
-          .sort((x, y) => x.b.dueDate.localeCompare(y.b.dueDate))[0];
-        return owed ? { dueDate: owed.b.dueDate, typeName: owed.b.typeName, debtors: owed.debtors } : null;
-      })(),
       ownsTypes: DEMO_BILL_TYPES.some((t) => t.ownerId === ctx.membership.id),
-      calendarToken: null,
     };
   }
   // One transaction, every read issued at once (postgres.js sends them in order on the
   // transaction's connection): nothing here depends on another read.
   return withHousehold(ctx, async (tx) => {
-    const [totalBills, open, viewer, owed, pairs, collect] = await Promise.all([
+    const [totalBills, open, viewer, owed, pairs] = await Promise.all([
       countBills(tx),
       getOpenBills(tx, ctx.membership.id),
-      viewerRow(tx, ctx.membership.id),
+      viewerRow(tx),
       getMyBalance(tx, ctx.membership.id),
       getOwedPairs(tx),
-      nextToCollect(tx, ctx.membership.id),
     ]);
     return {
-      totalBills, open, types: viewer.types, splitterCount: viewer.splitters, memberCount: viewer.members, owed, pairs, today, collect,
-      ownsTypes: viewer.types.some((t) => t.ownerId === ctx.membership.id), calendarToken: viewer.token,
+      totalBills, open, types: viewer.types, splitterCount: viewer.splitters, memberCount: viewer.members, owed, pairs, today,
+      ownsTypes: viewer.types.some((t) => t.ownerId === ctx.membership.id),
     };
   });
 }
@@ -277,35 +261,19 @@ export async function loadExportCsv(ctx: Ctx): Promise<string> {
   return withHousehold(ctx, async (tx) => billsCsv(await exportRows(tx), ctx.household.timezone));
 }
 
-/** The soonest-due bill owed to `membershipId` that someone still owes on, with their names. */
-async function nextToCollect(tx: Tx, membershipId: number): Promise<Dashboard["collect"]> {
-  const [row] = await tx<{ dueDate: string; typeName: string; debtors: string[] }[]>`
-    SELECT b.due_date AS "dueDate", t.name AS "typeName", array_agg(u.name ORDER BY u.name) AS debtors
-    FROM bills b
-    JOIN bill_types t ON t.id = b.type_id
-    JOIN bill_debts d ON d.bill_id = b.id AND d.paid_at IS NULL
-    JOIN memberships m ON m.id = d.person_id
-    JOIN users u ON u.id = m.user_id
-    WHERE b.owner_id = ${membershipId}
-    GROUP BY b.id, b.due_date, t.name
-    ORDER BY b.due_date, b.id LIMIT 1`;
-  return row ?? null;
-}
-
 /**
  * What the overview needs about posting and the viewer, in one statement: the household's bill
  * types (whether the viewer owns one, and what the header's "+ Add bill" offers), how many split
- * bills and how many belong at all, and the viewer's own calendar token (never anyone else's).
+ * bills and how many belong at all.
  */
-async function viewerRow(tx: Tx, membershipId: number): Promise<{ types: BillType[]; splitters: number; members: number; token: string }> {
-  const [row] = await tx<{ types: BillType[]; splitters: number; members: number; token: string }[]>`
+async function viewerRow(tx: Tx): Promise<{ types: BillType[]; splitters: number; members: number }> {
+  const [row] = await tx<{ types: BillType[]; splitters: number; members: number }[]>`
     SELECT coalesce((
              SELECT json_agg(json_build_object('id', t.id, 'name', t.name, 'emoji', t.emoji, 'processingFee', t.processing_fee,
                                                'ownerId', t.owner_id, 'ownerName', u.name) ORDER BY t.name)
              FROM bill_types t LEFT JOIN memberships m ON m.id = t.owner_id LEFT JOIN users u ON u.id = m.user_id), '[]') AS types,
            (SELECT count(*) FROM memberships WHERE household_id = app_household_id() AND splits_bills) AS splitters,
-           (SELECT count(*) FROM memberships WHERE household_id = app_household_id()) AS members,
-           (SELECT calendar_token FROM memberships WHERE id = ${membershipId}) AS token`;
+           (SELECT count(*) FROM memberships WHERE household_id = app_household_id()) AS members`;
   return row;
 }
 

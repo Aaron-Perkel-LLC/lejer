@@ -144,7 +144,7 @@ function SceneReminders({ reminders }: { reminders: { first: number; urgent: num
           },
         ]
       : [{ icon: "📬", title: "A reminder when someone sends one", sub: "this household doesn't send them on a schedule" }]),
-    { icon: "📅", title: "Every due date on your calendar", sub: "subscribe once from the overview" },
+    { icon: "📅", title: "Every due date on your calendar", sub: "subscribe once from your account page" },
   ];
   return (
     <div className="flex w-full max-w-sm flex-col gap-2.5">

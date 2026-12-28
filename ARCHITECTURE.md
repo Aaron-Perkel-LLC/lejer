@@ -739,17 +739,21 @@ and for the import script.
   `users`. Verifying the code creates the `users` row with a placeholder name from the email's
   local part and lands on onboarding, whose first field asks for the real name.
 - **Signup = onboarding** after first login: your name, household name, mode (two cards with
-  one-line explanations), the utilities the house splits, theme, timezone → `createHousehold()`
+  one-line explanations) and the utilities the house splits → `createHousehold()`
   (owner role, one transaction: household + admin membership + the picked utilities) → the
   welcome tour → the overview, which says "Next step: invite your roommates" while the creator
   is the only member. While one person splits bills, "+ Add bill" warns that the bill won't be
   split and that later roommates won't owe on it, with a link to Members for admins; a pending
   invite already counts as a splitter. **Utilities in onboarding** (2026-10-13): Gas, Electric, Internet and Water
-  (`STARTER_UTILITIES` in `lib/households.ts`), each checked, with its emoji (changeable,
-  clearable) and a processing fee defaulting to 0; unchecking all is allowed, and the overview's
+  (`STARTER_UTILITIES` in `lib/households.ts`), each checked, created with its usual emoji and no
+  processing fee; unchecking all is allowed, and the overview's
   "First step" then points at Settings → Utilities as before. All are owned by the creator, the
   only member: the payer in single-payer mode, and in ledger mode the owner until they reassign
   each in Settings → Utilities once roommates join (the step says so in ledger mode).
+- **Onboarding asks only what has no sensible default** (2026-12-28; it was 21 fields). Emoji, fees,
+  the look and the time zone used to be on `/new`; they are in Settings. The look starts as
+  `DEFAULT_THEME`, and the browser posts its own zone in a hidden field, which falls back to
+  `DEFAULT_TIMEZONE` when we don't know it, since there's no field for the person to correct.
 - **A utility's emoji is optional** (0012, 2026-10-13). `bill_types.emoji` is nullable, NULL is
   its only spelling of none (a CHECK refuses blank), and every place that shows a utility
   (overview, bills, the add-bill select, Settings, trends, the calendar feed, the tour) prints
