@@ -700,7 +700,7 @@ async function suite(r: Results, owner: Sql, server: Server, id: (file: string, 
   r.check("…whose header opens the household", pg.html.includes(`href="${A()}"`) && pg.html.includes("Open your household"));
   pg = await page("/", "");
   r.check("signed out, / offers Sign in and the demo", pg.html.includes('href="/login"') && pg.html.includes('href="/demo"') && !pg.html.includes("Open your household"));
-  r.check("…and its form says Sign in, with the one-line code hint", pg.html.includes("New or returning, we&#x27;ll email you a 6-digit code.") && !pg.html.includes("Email me a code"));
+  r.check("…and its form says Get started, with the one-line code hint", pg.html.includes(">Get started</button>") && pg.html.includes("New or returning, we&#x27;ll email you a 6-digit code.") && !pg.html.includes("Email me a code"));
   r.check("…and the footer carries the legal line: Contact (mailto) and Privacy", pg.html.includes(`href="mailto:${BRAND.contactEmail}"`) && pg.html.includes('href="/privacy"') && pg.html.includes(BRAND.legalName));
   pg = await page(A(), aMember);
   r.check("a household page's footer carries the same legal line", pg.html.includes(`href="mailto:${BRAND.contactEmail}"`) && pg.html.includes('href="/privacy"') && pg.html.includes(BRAND.legalName));
@@ -940,6 +940,8 @@ async function suite(r: Results, owner: Sql, server: Server, id: (file: string, 
     r.check("an overview opened before finishing still offers the tour in the banner", pg.status === 200 && pg.html.includes("Take the 30-second tour") && linksIn(pg.html).has(M("/welcome")), pg.status);
     r.check("…with utilities picked, no \"First step\", but a \"Next step\" to invite roommates",
       !pg.html.includes("First step") && pg.html.includes("Next step") && linksIn(pg.html).has(M("/household")));
+    const soloWarning = "this bill won&#x27;t be split";
+    r.check("…and \"+ Add bill\" warns that nobody's there to split with, linking to Members", pg.html.includes(soloWarning) && pg.html.includes("Invite them first"));
     res = await formPost(M("/welcome"), id("app/(household)/[household]/welcome/actions.ts", "finishWelcome"), {}, founderCookie);
     const [{ w: finished }] = await owner<{ w: Date | null }[]>`SELECT welcomed_at AS w FROM memberships WHERE id = ${made.mid}`;
     r.check("finishing or skipping the tour lands on the overview and records it", res.status === 303 && res.headers.get("location") === M() && finished !== null, res.headers.get("location"));
@@ -960,6 +962,7 @@ async function suite(r: Results, owner: Sql, server: Server, id: (file: string, 
     const label = (html: string, el: RegExp) => el.test(html) && !strays(html);
     pg = await page(M(), founderCookie);
     r.check("overview: \"Water\" with no emoji and no gap, Next step gone once someone's invited", pg.html.includes("Owed to you") && label(pg.html, /class="font-medium">Water<\/div>/) && !pg.html.includes("Next step"), strays(pg.html));
+    r.check("…and so is the warning on \"+ Add bill\"", pg.html.includes("+ Add bill") && !pg.html.includes(soloWarning));
     pg = await page(M("/bills"), founderCookie);
     r.check("bills: the same", label(pg.html, /class="font-medium">Water<\/div>/), strays(pg.html));
     pg = await page(M("/household/settings"), founderCookie);

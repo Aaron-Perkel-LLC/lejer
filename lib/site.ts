@@ -3,7 +3,7 @@
 // (lib/paths.ts). proxy.ts lets these pages through without a session.
 
 /** The home page's one-line description, for its meta tag and the structured data (app/(site)/StructuredData.tsx). */
-export const HOME_DESCRIPTION = "Post each house bill with its statement. Everyone sees their share, gets reminded before it's due, and checks off when they've paid. Free, no ads.";
+export const HOME_DESCRIPTION = "Post each house bill with its statement. Everyone sees their share, gets reminded before it's due, and gets checked off once they've paid. Free, no ads.";
 
 /** Site pages anyone can open, signed in or not. */
 export const SITE_PAGES = /^\/(?:how-it-works|about|privacy)?$/;
