@@ -5,7 +5,7 @@
 // images as one PDF, which LinkedIn shows as a swipeable document carousel.
 //
 // Figures and claims stay true to the app and SURVEY-RESULTS.md: free, no ads, no card, never
-// moves money; no Venmo/Zelle links (they don't exist yet).
+// moves money; Venmo pay links exist (0020), Zelle ones don't.
 
 import { BRAND } from "@/lib/brand";
 import { CAROUSELS, HEADLINE, type Stage } from "./copy";

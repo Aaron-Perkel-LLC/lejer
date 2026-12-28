@@ -3,8 +3,10 @@
 import { redirect } from "next/navigation";
 import { getCtxForHousehold, getSessionUser } from "@/lib/context";
 import { withHousehold, withUser } from "@/lib/db";
+import { ActionError } from "@/lib/errors";
 import { done, fail } from "@/lib/flash";
 import { MEMBER_CATEGORIES, type MemberCategory, USER_CATEGORIES, setMutedKinds, setUserMutedKinds } from "@/lib/unsubscribe";
+import { parseVenmo, setUserVenmo } from "@/lib/venmo";
 
 const PATH = "/account";
 
@@ -16,6 +18,21 @@ export async function updateMyName(formData: FormData): Promise<void> {
   if (!name || name.length > 80) fail(PATH, "Enter your name (up to 80 characters).");
   await withUser(user.id, (tx) => tx`UPDATE users SET name = ${name} WHERE id = ${user.id}`);
   done(PATH, "Name updated.");
+}
+
+/** Your Venmo username, for the pay links people who owe you get (lib/venmo.ts). Blank removes it. */
+export async function updateMyVenmo(formData: FormData): Promise<void> {
+  const user = await getSessionUser();
+  if (!user) redirect("/login");
+  let venmo: string | null;
+  try {
+    venmo = parseVenmo(formData.get("venmo"));
+  } catch (e) {
+    if (e instanceof ActionError) fail(PATH, e.message);
+    throw e;
+  }
+  await withUser(user.id, (tx) => setUserVenmo(tx, user.id, venmo));
+  done(PATH, venmo ? "Venmo username saved." : "Venmo username removed.");
 }
 
 /**

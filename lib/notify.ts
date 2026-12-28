@@ -8,6 +8,7 @@ import { type Tx, withHousehold } from "@/lib/db";
 import { ActionError } from "@/lib/errors";
 import { sendMail } from "@/lib/mail";
 import { daysBetween, localDate } from "@/lib/time";
+import { venmoPayUrl } from "@/lib/venmo";
 
 // Per-bill reminders from the bills page (new-bill, corrected and removed notices live in
 // lib/notices.ts). Recipients are members who have joined (signed in at least once): a pending
@@ -84,6 +85,7 @@ export async function remindBill(ctx: Ctx, billId: number): Promise<SendReport &
         perPersonCost: bill.perPersonCost,
         dueDate: bill.dueDate,
         ownerName: bill.ownerId === null ? null : bill.ownerName, // no "pay a former member"
+        payUrl: bill.ownerVenmo ? venmoPayUrl(bill.ownerVenmo, bill) : null,
         urgent,
         overdue,
       }),

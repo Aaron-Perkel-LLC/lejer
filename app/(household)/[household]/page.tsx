@@ -4,6 +4,7 @@ import PaymentCheckboxes from "@/app/(household)/[household]/bills/PaymentCheckb
 import ReminderButton from "@/app/(household)/[household]/bills/ReminderButton";
 import WelcomeBanner from "@/app/(household)/[household]/welcome/WelcomeBanner";
 import Flash from "@/app/components/Flash";
+import VenmoLink from "@/app/components/VenmoLink";
 import { DownloadIcon, EyeIcon } from "@/app/components/icons";
 import { readOnlyReason, requireUser } from "@/lib/auth";
 import { ledgerGroups } from "@/lib/bills";
@@ -153,8 +154,9 @@ export default async function Dashboard({ searchParams }: PageProps<"/[household
           <h2 id="you-owe" className="mb-2 font-semibold">You owe</h2>
           <ul className="panel divide-y divide-line-soft">
             {oweBills.map((bill) => (
-              <li key={bill.id} className="flex items-center gap-3 px-5 py-3.5">
-                <div className="min-w-0 flex-1">
+              <li key={bill.id} className="flex flex-wrap items-center gap-x-3 gap-y-2 px-5 py-3.5">
+                {/* The basis sends the Venmo button to its own line on a phone instead of squeezing the name. */}
+                <div className="min-w-0 flex-1 basis-40">
                   <div className="font-medium">
                     {bill.typeEmoji ? `${bill.typeEmoji} ` : ""}{bill.typeName}
                   </div>
@@ -163,7 +165,10 @@ export default async function Dashboard({ searchParams }: PageProps<"/[household
                   </div>
                 </div>
                 <div className="figure font-semibold">${money(bill.perPersonCost)}</div>
-                {bill.pdfPath && <div className="flex gap-1.5">{pdfLinks(bill.pdfPath, bill.typeName)}</div>}
+                <div className="ml-auto flex gap-1.5 empty:hidden">
+                  {pdfLinks(bill.pdfPath, bill.typeName)}
+                  <VenmoLink bill={bill} />
+                </div>
               </li>
             ))}
           </ul>
@@ -199,6 +204,16 @@ export default async function Dashboard({ searchParams }: PageProps<"/[household
               );
             })}
           </ul>
+          {/* A bill's owner here is the viewer, so its username is theirs: offer it until it's saved. */}
+          {!ctx.demo && !frozen && owedBills[0].ownerVenmo === null && (
+            <p className="mt-2 text-xs text-ink-muted">
+              Paid back on Venmo?{" "}
+              <Link href="/account" className="underline decoration-line underline-offset-2 hover:text-ink">
+                Add your username
+              </Link>{" "}
+              and roommates get a link with the amount filled in.
+            </p>
+          )}
         </section>
       )}
 

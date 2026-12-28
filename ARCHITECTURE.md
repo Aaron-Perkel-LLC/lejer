@@ -197,7 +197,7 @@ households      id, slug UNIQUE, name, tagline,
                 deletion_requested_at TIMESTAMPTZ NULL, deletion_requested_by NULL → memberships,
                 delete_after TIMESTAMPTZ NULL                -- deleting a household (0009, §5)
                 created_at TIMESTAMPTZ
-users           id, email CITEXT UNIQUE, name, created_at                           -- global, no household
+users           id, email CITEXT UNIQUE, name, venmo NULL (0020), created_at                           -- global, no household
 memberships     id, household_id, user_id, role TEXT CHECK IN ('admin','member'),
                 splits_bills BOOLEAN, welcomed_at TIMESTAMPTZ NULL,
                 invited_by INT NULL → memberships, invited_at, joined_at TIMESTAMPTZ NULL,
@@ -361,6 +361,24 @@ The 2026-10-07 critique's open P1: a posted bill was irreversible and its email 
 - Backfill: existing bills get `notified_at = created_at`, `fee` from their type's current fee,
   `shares` read back from `total / per_person_cost`, and `owner_share` when there are more
   shares than debt rows.
+
+### Pay links (0020, decided 2026-12-28)
+
+The survey's top request (17 of 21). A person saves their Venmo username on `/account`
+(`users.venmo`, like the name: one person, one username, every household); whoever owes them gets
+`https://venmo.com/{username}?txn=pay&amount={share}&note={type} bill, due {date}` on the
+overview's "You owe" rows and as the button in new-bill and reminder emails. Until it's saved, one
+muted line under "Owed to you" offers it.
+
+- **It's only a link.** Nothing talks to Venmo or learns whether anyone paid, so the owner still
+  checks the share off, and "never moves money" holds. One link per bill, matching the check-offs.
+- **The format is not documented by Venmo.** Checked 2026-12-28 in a desktop browser: that URL
+  redirects to `account.venmo.com/payment-link` with the recipient, amount and note intact.
+  Spaces are `%20`; a `+` can show up as typed.
+- **The note never names the household.** A Venmo payment can be public and a household's name is
+  often its address.
+- **The demo has none**: a made-up username could be a stranger's real account.
+- Zelle has no equivalent link.
 
 ### Gross ledger with a net hint (decided 2026-10-07)
 

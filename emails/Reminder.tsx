@@ -1,7 +1,7 @@
 import { BRAND, appUrl } from "../lib/brand";
 import { householdPath } from "../lib/paths";
 import type { Theme } from "../lib/types";
-import { ButtonLink, Eyebrow, Heading, Paragraph, Rows, Shell, type UnsubscribeLink, longDate, money } from "./Shell";
+import { ActionLinks, Eyebrow, Heading, Paragraph, Rows, Shell, type UnsubscribeLink, longDate, money } from "./Shell";
 
 // A payment reminder for one debtor on one bill: the per-bill button on the bills page (phase 3) and
 // the daily cron batch (phase 4). Urgent when the bill is within the household's urgent window
@@ -22,6 +22,8 @@ export interface ReminderProps {
   perPersonCost: number;
   dueDate: string;
   ownerName: string | null;
+  /** Opens Venmo with the owner, the share and a note filled in; only for a debtor whose owner saved a username. */
+  payUrl?: string | null;
   urgent: boolean;
   /** Past its due date (urgent too). */
   overdue?: boolean;
@@ -77,9 +79,11 @@ export default function Reminder(p: ReminderProps) {
               ]
         }
       />
-      <ButtonLink theme={p.theme} href={appUrl(householdPath({ slug: p.householdSlug }))}>
-        Open {p.householdName}
-      </ButtonLink>
+      <ActionLinks
+        theme={p.theme}
+        pay={p.payUrl ? { href: p.payUrl, label: `Pay $${money(p.perPersonCost)} on Venmo` } : null}
+        open={{ href: appUrl(householdPath({ slug: p.householdSlug })), label: `Open ${p.householdName}` }}
+      />
     </Shell>
   );
 }
@@ -94,5 +98,6 @@ Reminder.PreviewProps = {
   perPersonCost: 25.17,
   dueDate: "2026-10-09",
   ownerName: "Alex",
+  payUrl: "https://venmo.com/alex-example?txn=pay&amount=25.17&note=Electric%20bill%2C%20due%20Oct%209",
   urgent: true,
 } satisfies ReminderProps;

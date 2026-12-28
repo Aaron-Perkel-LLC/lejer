@@ -17,7 +17,7 @@ export async function emails(r: Results) {
     Invite: { mod: await import("@/emails/Invite"), expect: ["Join 7 Oak Lane", "login?email=alex%40example.com", "repeating-linear-gradient"] },
     NewBill: { mod: await import("@/emails/NewBill"), expect: ["New bill posted", "21.09", "Pay to", "Sam"] },
     BillRemoved: { mod: await import("@/emails/BillRemoved"), expect: ["Bill removed", "Alex removed the Gas bill", "30.88"] },
-    Reminder: { mod: await import("@/emails/Reminder"), expect: ["Due soon", "25.17", "Pay to", "October 9, 2026"] },
+    Reminder: { mod: await import("@/emails/Reminder"), expect: ["Due soon", "25.17", "Pay to", "October 9, 2026", "Pay $25.17 on Venmo", "Open 12 Elm Street"] },
     Thanks: { mod: await import("@/emails/Thanks"), expect: ["Payment recorded", "Thanks, Sam", "45.17", "Electric · due October 9, 2026"] },
     CustomNote: { mod: await import("@/emails/CustomNote"), expect: ["A note from Alex", "Internet is switching providers", "the 20th.", "router stays"] },
     BatchConfirmation: { mod: await import("@/emails/BatchConfirmation"), expect: ["2 reminders sent", "October 7, 2026", "due soon", "repeating-linear-gradient"] },
@@ -42,6 +42,11 @@ export async function emails(r: Results) {
         r.check(`${name}: passes the unsubscribe link through to the footer`, withLink.includes("Unsubscribe from payment reminders") && withLink.includes("https://x.test/api/unsubscribe?k=t"));
       } else {
         r.check(`${name}: transactional, no unsubscribe prop`, !("unsubscribe" in Component.PreviewProps) && !text.toLowerCase().includes("unsubscribe"));
+      }
+      if (name === "NewBill" || name === "Reminder") {
+        const pay = "https://venmo.com/alex-example?txn=pay&amount=1.00&note=x";
+        const links = async (payUrl: string | null) => (await render(createElement(Component, { ...Component.PreviewProps, payUrl } as object))).match(/href="https:\/\/venmo\.com[^"]*"/g) ?? [];
+        r.check(`${name}: a pay link shows only when the owner has a Venmo username`, (await links(pay)).length === 1 && (await links(null)).length === 0);
       }
     } catch (e) {
       r.check(`${name} renders`, false, e instanceof Error ? e.message : String(e));

@@ -21,9 +21,11 @@ import {
 } from "@/lib/bills";
 import { billPdfKey } from "@/lib/blob";
 import type { Ctx } from "@/lib/context";
-import { withHousehold } from "@/lib/db";
+import { withHousehold, withUser } from "@/lib/db";
 import { demoCtx } from "@/lib/demo";
 import { ActionError } from "@/lib/errors";
+import { getUserVenmo, parseVenmo, setUserVenmo, venmoPayUrl } from "@/lib/venmo";
+import { dueReminders } from "@/lib/reminders";
 import { authorizeFile } from "@/lib/files";
 import { RUN, type Results, type Sql, addMember, ctxFor, makeHousehold } from "./harness";
 
@@ -56,6 +58,24 @@ export async function bills(r: Results, { owner }: { owner: Sql }) {
   r.check("parseAmount accepts 84.2, $1,204.50; rejects 0, -5, 1.234, abc",
     parseAmount("84.2") === 84.2 && parseAmount("$1,204.50") === 1204.5 && [0, "-5", "1.234", "abc", ""].every((x) => parseAmount(x) === null));
   r.check("bill PDF key: h/{id}/bills/{year}/{type-slug}/{MMDD}-{billId}.pdf", billPdfKey(7, "Gas & Electric", "2026-06-23", 42) === "h/7/bills/2026/gas-electric/0623-42.pdf");
+
+  r.section("bills: Venmo pay links (0020)");
+  r.check("parseVenmo: bare, @name and pasted profile links → the username; blank → null",
+    ["pat-host", " @pat-host ", "https://venmo.com/u/pat-host", "venmo.com/pat-host?txn=pay", "https://account.venmo.com/u/pat-host"].every((x) => parseVenmo(x) === "pat-host") && parseVenmo("  ") === null);
+  for (const bad of ["four", "a b c d e", "x".repeat(31), "pat&amount=999", "https://evil.example/pat-host"]) await refused(`parseVenmo refuses ${JSON.stringify(bad)}`, async () => parseVenmo(bad), /Venmo username/);
+  const payUrl = new URL(venmoPayUrl("pat-host", { typeName: "Gas & Electric", dueDate: "2026-10-09", perPersonCost: 20 }));
+  r.check("the link names the person, the share to the cent and the bill, spaces as %20",
+    payUrl.origin + payUrl.pathname === "https://venmo.com/pat-host" && payUrl.searchParams.get("txn") === "pay" && payUrl.searchParams.get("amount") === "20.00" && payUrl.searchParams.get("note") === "Gas & Electric bill, due Oct 9" && !payUrl.search.includes("+"), payUrl.href);
+  const vh = await makeHousehold(owner, "venmo");
+  const payer = await ctxFor(vh.admin.userId, vh.id);
+  const ownerVenmo = () => tx(payer, async (t) => (await getBill(t, vh.billId))!.ownerVenmo);
+  r.check("no username saved → no link on the bill", (await ownerVenmo()) === null);
+  await withUser(vh.admin.userId, (t) => setUserVenmo(t, vh.admin.userId, "pat-host"));
+  r.check("saved → every bill they own carries it", (await ownerVenmo()) === "pat-host" && (await withUser(vh.admin.userId, (t) => getUserVenmo(t, vh.admin.userId))) === "pat-host");
+  const [{ d: vDue }] = await owner<{ d: string }[]>`SELECT to_char(due_date - ${payer.household.firstReminderDays}::int, 'YYYY-MM-DD') AS d FROM bills WHERE id = ${vh.billId}`;
+  const vDueRows = await tx(payer, (t) => dueReminders(t, payer.household, vDue));
+  r.check("…and the debtor's reminder does too", vDueRows.length > 0 && vDueRows.filter((x) => x.kind === "share").every((x) => x.ownerVenmo === "pat-host"), vDueRows);
+  await r.throws("the column refuses what parseVenmo would", () => owner`UPDATE users SET venmo = 'a b&c=d' WHERE id = ${vh.admin.userId}`, /venmo/);
 
   r.section("bills: single-payer split on a real household");
   const sp = await makeHousehold(owner, "sp", "single_payer");

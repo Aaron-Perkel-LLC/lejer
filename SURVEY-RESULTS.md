@@ -123,7 +123,7 @@ recorded as clearing someone else's debt.
 
 ## What this suggests for the build
 
-- **Add pay links.** A Venmo handle (and maybe a Zelle email/phone) per membership on
+- **Add pay links.** (Venmo built 2026-12-28, 0020; Zelle has no link to open.) A Venmo handle (and maybe a Zelle email/phone) per membership on
   `/account`, and a "Pay $X on Venmo" button wherever someone sees what they owe: the dashboard,
   the bill, and the new-bill and reminder emails. It's a link, not a payment: checking off stays
   the owner's job, so the "never moves money" promise holds.

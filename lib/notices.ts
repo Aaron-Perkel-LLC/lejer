@@ -8,6 +8,7 @@ import { type TenantScope, type Tx, withHousehold } from "@/lib/db";
 import { type Mailer, mailer as defaultMailer } from "@/lib/mail";
 import { NOTICE_DELAY_MINUTES } from "@/lib/notice-delay";
 import type { Household } from "@/lib/types";
+import { venmoPayUrl } from "@/lib/venmo";
 
 // The new-bill email queue (0005, ARCHITECTURE.md §3 "Fixing a posted bill"). Posting a bill
 // queues its email on the bill row instead of sending; it goes out once it has sat for
@@ -168,6 +169,7 @@ async function sendBatch(scope: TenantScope & { household: Household }, b: Batch
         perPersonCost: bill.perPersonCost,
         dueDate: bill.dueDate,
         ownerName,
+        payUrl: role === "debtor" && bill.ownerVenmo ? venmoPayUrl(bill.ownerVenmo, bill) : null,
         postedByName: bill.addedByName ?? "Someone",
         isOwner: role === "owner",
         debtorNames: b.debtors.map((d) => d.name),

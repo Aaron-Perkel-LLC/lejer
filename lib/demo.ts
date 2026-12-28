@@ -47,6 +47,7 @@ const bill = (id: number, typeId: number, billOffset: number, dueOffset: number,
   const t = DEMO_BILL_TYPES.find((x) => x.id === typeId)!;
   return {
     id, typeId, typeName: t.name, typeEmoji: t.emoji, ownerId: t.ownerId, ownerName: t.ownerName,
+    ownerVenmo: null, // a made-up username could be a real stranger's
     billDate: ymd(billOffset), dueDate: ymd(dueOffset), total, perPersonCost,
     status: "unpaid", pdfPath: null, addedByName: t.ownerName, ownerPaid: null,
     amount: total - t.processingFee, fee: t.processingFee, shares: 4, locked: false, notified: true,
