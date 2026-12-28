@@ -1195,557 +1195,123 @@ select.s-input {
   overflow-wrap: anywhere;
 }
 
-/* ---------- Operator admin (/admin): sections beside the content, ruled tables, one form ---------- */
+/* ---------- Operator admin (/admin): five words for a title, then type and space ---------- */
 
-/* The page uses the sheet's full width (the wrap's 1360px): the list of sections at the left
-   (one picker on a phone) and the open section at the right. Tables are the site's ruled list
-   drawn as a table: a 1.5px rule on top, hairlines between rows, small uppercase labels, figures
-   right-aligned in mono. Nothing is framed but what is a field: the pick list, the delete panel. */
+/* One column, 960px wide, in every section. Nothing is ruled: space separates the blocks, a
+   list's rows sit on the sheet highlight, and ink is kept for the figures, the columns and what
+   can be pressed. Frames are fields and buttons only. */
 .s-admin {
   flex: 1 0 auto;
-  padding-top: 40px;
+  max-width: 1016px; /* 960px of column inside the wrap's gutters */
+  padding-top: 32px;
   padding-bottom: 96px;
 }
 
 @media (min-width: 640px) {
   .s-admin {
-    padding-top: 56px;
+    padding-top: 64px;
   }
 }
 
-.s-admin-head {
+/* The sections are the page's title, set in heading type: the open one is ink, the rest wait
+   in ink 2. On a phone they wrap, so none is ever out of sight. */
+.s-admin-nav {
   display: flex;
   flex-wrap: wrap;
-  align-items: baseline;
-  gap: 8px 28px;
-  padding-bottom: 20px;
-  border-bottom: 1.5px solid var(--ink);
-  margin-bottom: 24px;
+  gap: 0 clamp(18px, 2.6vw, 28px);
+  margin-bottom: 32px;
 }
 
-.s-admin-head .s-h1 {
-  font-size: clamp(2rem, 1.4rem + 1.8vw, 2.6rem);
-}
-
-.s-admin-head .s-lede {
-  margin-top: 0;
-  font-size: 1rem;
-  max-width: none;
-}
-
-.s-admin-grid {
-  display: grid;
-  gap: 20px;
-  align-items: start;
-}
-
-@media (min-width: 900px) {
-  .s-admin-grid {
-    grid-template-columns: 11.5rem minmax(0, 1fr);
-    gap: 44px;
-  }
-}
-
-/* The sections: a picker on a phone, a sticky list from 900px. The open one takes the ink edge
-   and the sheet-highlight ground, the way a chosen choice card does. */
-.s-admin-nav-list {
-  display: none;
-}
-
-@media (min-width: 900px) {
-  .s-admin-nav {
-    position: sticky;
-    top: 24px;
-  }
-
-  .s-admin-nav-phone {
-    display: none;
-  }
-
-  .s-admin-nav-list {
-    display: block;
-    margin: 0;
-    padding: 0;
-    list-style: none;
-    border-top: 1.5px solid var(--ink);
-  }
-}
-
-.s-admin-nav-list button {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 10px;
-  width: 100%;
-  padding: 10px 10px 10px 12px;
+.s-admin-nav button {
+  flex: none;
+  padding: 8px 0;
   border: 0;
-  border-bottom: 1px solid var(--rule);
-  border-left: 3px solid transparent;
-  background: transparent;
-  color: var(--ink-2);
-  font: inherit;
-  font-weight: 550;
-  font-size: 0.94rem;
-  text-align: left;
-  cursor: pointer;
-  transition: color 120ms ease-out, background-color 120ms ease-out;
-}
-
-.s-admin-nav-list button:hover {
-  color: var(--ink);
-}
-
-.s-admin-nav-list button[aria-current] {
-  color: var(--ink);
-  font-weight: 700;
-  border-left-color: var(--ink);
-  background: var(--sheet-hi);
-}
-
-.s-admin-nav-count {
-  font-size: 0.78rem;
-  color: var(--ink-2);
-}
-
-.s-admin-main {
-  min-width: 0;
-}
-
-.s-admin-section-top {
-  margin-bottom: 20px;
-}
-
-.s-admin-h2 {
+  background: none;
+  font-family: inherit;
   font-weight: 800;
   font-stretch: 108%;
-  font-size: 1.5rem;
+  font-size: clamp(1.3rem, 1.1rem + 0.8vw, 1.6rem);
   line-height: 1.15;
   letter-spacing: -0.02em;
+  color: var(--ink-2);
+  opacity: 0.72;
+  cursor: pointer;
+  transition: color 120ms ease-out, opacity 120ms ease-out;
 }
 
-.s-admin-section-top .s-hint {
-  margin-top: 4px;
+.s-admin-nav button:hover,
+.s-admin-nav button[aria-current] {
+  color: var(--ink);
+  opacity: 1;
+}
+
+@media (min-width: 640px) {
+  .s-admin-nav {
+    margin-bottom: 44px;
+  }
 }
 
 .s-admin-section > .s-alert,
 .s-admin-section > .s-notice {
-  margin-bottom: 20px;
+  margin-bottom: 28px;
 }
 
-/* Blocks within a section, 32px apart. */
 .s-admin-stack > * + * {
-  margin-top: 32px;
-}
-
-.s-admin-actions {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 10px 16px;
-}
-
-.s-admin-actions .s-hint {
-  margin: 0;
-}
-
-/* A block's head: the title and, at the right, one small line (a count), on one 1.5px rule.
-   The table or list under it supplies its own hairlines. */
-.s-admin-section-head {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 16px;
-  padding-bottom: 8px;
-  border-bottom: 1.5px solid var(--ink);
-  margin-bottom: 12px;
-}
-
-.s-admin-section-head .s-hint {
-  margin: 0;
-  text-align: right;
-}
-
-.s-stats {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 16px 28px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-@media (min-width: 640px) {
-  .s-stats {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-  }
-}
-
-.s-stats dt {
-  font-size: 0.78rem;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--ink-2);
-}
-
-.s-stats dd {
-  margin: 4px 0 0;
-  font-family: var(--mono);
-  font-stretch: 87.5%;
-  font-variant-numeric: tabular-nums;
-  font-size: 1.6rem;
-  line-height: 1.1;
-}
-
-.s-stats dd small {
-  font-size: 0.86rem;
-  color: var(--ink-2);
-}
-
-/* The ruled table. A block head above it draws the top rule; a table on its own draws its own. */
-.s-table {
-  width: 100%;
-  border-collapse: collapse;
-  font-size: 0.94rem;
-  line-height: 1.4;
-}
-
-.s-admin-stack > .s-table:first-child,
-.s-sort-phone + .s-table,
-.s-admin-stack > div + .s-table {
-  border-top: 1.5px solid var(--ink);
-}
-
-.s-table th {
-  padding: 8px 12px 8px 0;
-  border-bottom: 1px solid var(--rule);
-  font-size: 0.72rem;
-  font-weight: 600;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  text-align: left;
-  color: var(--ink-2);
-  white-space: nowrap;
-  vertical-align: bottom;
-}
-
-.s-table td {
-  padding: 11px 12px 12px 0;
-  border-bottom: 1px solid var(--rule);
-  vertical-align: top;
-}
-
-.s-table-tight td {
-  padding: 7px 12px 8px 0;
-}
-
-.s-table th:last-child,
-.s-table td:last-child {
-  padding-right: 0;
-}
-
-.s-table .s-col-main {
-  width: 34%;
-  min-width: 14rem;
-}
-
-.s-table .s-num {
-  text-align: right;
-  font-family: var(--mono);
-  font-stretch: 87.5%;
-  font-variant-numeric: tabular-nums;
-}
-
-.s-nowrap {
-  white-space: nowrap;
-}
-
-.s-table .s-mono {
-  font-size: 0.86rem;
-}
-
-/* Sorting: the whole label is the button; the drawn arrow says which way. */
-.s-sort {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  padding: 0;
-  border: 0;
-  background: none;
-  font: inherit;
-  letter-spacing: inherit;
-  text-transform: inherit;
-  color: inherit;
-  cursor: pointer;
-}
-
-.s-sort:hover,
-th[aria-sort="ascending"] .s-sort,
-th[aria-sort="descending"] .s-sort {
-  color: var(--ink);
-}
-
-.s-sort-arrow {
-  width: 10px;
-  height: 10px;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 1.4;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-  opacity: 0.45;
-}
-
-th[aria-sort="ascending"] .s-sort-arrow,
-th[aria-sort="descending"] .s-sort-arrow {
-  opacity: 1;
-}
-
-/* A phone has no room for the date columns (they fold under the name), so the sort gets its own control. */
-.s-sort-phone {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  font-size: 0.9rem;
-  color: var(--ink-2);
-}
-
-.s-sort-phone .s-input {
-  width: auto;
-}
-
-@media (min-width: 720px) {
-  .s-sort-phone,
-  .s-table .s-phone-only {
-    display: none;
-  }
-}
-
-@media (max-width: 719.98px) {
-  .s-col-wide {
-    display: none;
-  }
-
-  .s-table .s-col-main {
-    width: auto;
-    min-width: 0;
-  }
-
-  /* The two row actions stack, so the table never runs past the phone's width. */
-  .s-table .s-actions .s-rowact {
-    display: block;
-    margin: 0 0 6px;
-  }
-}
-
-/* Cells: the name with its tags on one line, a sub-line under it. */
-.s-cell-title {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 2px 8px;
-}
-
-.s-cell-name {
-  font-weight: 650;
-  font-stretch: 106%;
-}
-
-.s-cell-sub {
-  display: block;
-  margin-top: 2px;
-  font-size: 0.82rem;
-  color: var(--ink-2);
-  overflow-wrap: anywhere;
-}
-
-.s-cell-sub.s-mono {
-  font-size: 0.8rem;
+  margin-top: 52px;
 }
 
 .s-dim {
+  font-size: 0.9rem;
+  line-height: 1.5;
   color: var(--ink-2);
+  text-wrap: pretty;
 }
 
-/* Row actions: words, underlined like links, at the row's right. */
-.s-table .s-actions {
-  text-align: right;
-  white-space: nowrap;
-}
-
-.s-rowact {
-  padding: 0;
-  margin-left: 14px;
-  border: 0;
-  background: none;
-  font: inherit;
-  font-weight: 600;
-  font-size: 0.88rem;
-  color: var(--ink);
-  text-decoration: underline;
-  text-decoration-thickness: 1.5px;
-  text-underline-offset: 4px;
-  text-decoration-color: var(--rule);
-  cursor: pointer;
-  transition: text-decoration-color 120ms ease-out;
-}
-
-.s-rowact:hover,
-.s-rowact[aria-expanded="true"] {
-  text-decoration-color: var(--ink);
-}
-
-.s-rowact:disabled {
-  color: var(--ink-2);
-  text-decoration: none;
-  cursor: default;
-  opacity: 0.6;
-}
-
-/* A row a link pointed at: the highlighter, fading. */
-.s-row-flash > td {
-  animation: s-row-flash 1.8s ease-out;
-}
-
-@keyframes s-row-flash {
-  from {
-    background-color: var(--highlight);
-  }
-
-  to {
-    background-color: transparent;
-  }
-}
-
-/* The opened row: sheet highlight under an inked rule, its facts in two columns from 720px. */
-.s-expand > td {
-  padding: 16px 16px 18px;
-  background: var(--sheet-hi);
-  border-bottom: 1.5px solid var(--ink);
-}
-
-.s-expand-grid {
-  display: grid;
-  gap: 18px 36px;
-}
-
-@media (min-width: 720px) {
-  .s-expand-grid {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  }
-}
-
-.s-expand-title {
-  margin-bottom: 8px;
-  font-size: 0.72rem;
-  font-weight: 600;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: var(--ink-2);
-}
-
-.s-expand-list {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.s-expand-list li {
-  padding: 6px 0;
-  border-top: 1px solid var(--rule-soft);
-}
-
-.s-expand-list li:first-child {
-  padding-top: 0;
-  border-top: 0;
-}
-
-/* Key and value on one line, hairlines between (the home page's facts row is another class). */
-.s-kv {
-  margin: 0;
-}
-
-.s-kv > div {
-  display: grid;
-  grid-template-columns: minmax(8rem, 11rem) minmax(0, 1fr);
-  gap: 12px;
-  padding: 6px 0;
-  border-top: 1px solid var(--rule-soft);
-  font-size: 0.92rem;
-}
-
-.s-kv > div:first-child {
-  padding-top: 0;
-  border-top: 0;
-}
-
-.s-kv dt {
-  color: var(--ink-2);
-}
-
-.s-kv dd {
-  margin: 0;
-  overflow-wrap: anywhere;
-}
-
-.s-expand .s-delete,
-.s-expand .s-expand-grid > .s-hint {
-  margin-top: 18px;
-  padding-top: 14px;
-  border-top: 1px solid var(--rule);
-}
-
-.s-expand .s-expand-grid > .s-hint {
-  grid-column: 1 / -1;
-}
-
-/* Household seats on a person's row: ringed, like the site's neutral chips, in normal case. */
-.s-seats {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-}
-
-.s-seat {
-  display: inline-block;
-  padding: 2px 8px;
-  border: 1px solid var(--rule);
-  font-size: 0.82rem;
-  white-space: nowrap;
-}
-
-/* A small inked tag beside a name: the mode, the theme, "operator", "invited". */
-.s-tag-sm {
-  display: inline-block;
-  padding: 1px 7px;
-  border: 1px solid var(--rule);
-  font-family: var(--mono);
-  font-size: 0.68rem;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  color: var(--ink-2);
-  white-space: nowrap;
-}
-
-/* A fact that wants attention (a household with nobody in it): the alert's red, as text. */
+/* Something wrong: the alert's red, as text. */
 .s-flag {
   color: var(--electric);
   font-weight: 650;
 }
 
-/* Needs attention: one line each, each a link to where it can be acted on, marked with a small
-   electric-ruled square (line work, like every use of the locate colors). */
+/* A block's title with one quiet line at its right; the line drops under it on a phone. */
+.s-admin-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0 24px;
+}
+
+/* How things stand, in one sentence, or the short list of what needs a look. */
+.s-status {
+  font-size: 1.15rem;
+  line-height: 1.5;
+  color: var(--ink-2);
+  text-wrap: pretty;
+}
+
+.s-status strong {
+  font-weight: 700;
+  color: var(--ink);
+}
+
 .s-attn {
-  margin: 0;
+  display: grid;
+  gap: 8px;
+  margin: 12px 0 0;
   padding: 0;
   list-style: none;
 }
 
+/* Each marked with a small electric-ruled square (line work, like every use of the locate colors). */
 .s-attn li {
   display: flex;
   align-items: baseline;
   gap: 12px;
-  padding: 8px 0;
-  border-bottom: 1px solid var(--rule);
+}
+
+.s-attn .s-link {
+  color: var(--ink);
 }
 
 .s-attn li::before {
@@ -1758,30 +1324,396 @@ th[aria-sort="descending"] .s-sort-arrow {
   top: -1px;
 }
 
-/* Delete…: folded under one word; open, a framed panel with the warning, the key to type and
-   the button. Inline, not a dialog: nothing here needs the page taken away. */
-.s-delete > summary {
+/* The figures: the home page's sample total, four across. */
+.s-figures {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 28px 24px;
+}
+
+@media (min-width: 720px) {
+  .s-figures {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+.s-figures dt {
+  font-size: 0.95rem;
+  color: var(--ink-2);
+}
+
+.s-figures dd {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 10px;
+  margin: 2px 0 0;
+}
+
+.s-figures strong {
+  font-weight: 800;
+  font-size: 2.6rem;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Columns over time: ink, square, the unfinished one hatched. Each column's whole height is its
+   target; pointing at one fades the others. */
+.s-bars {
+  display: flex;
+  gap: 2px;
+  margin: 16px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.s-bars li {
+  flex: 1 1 0;
+  min-width: 0;
+  outline-offset: 0;
+}
+
+.s-bars-plot {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  height: 148px;
+  padding-top: 24px; /* room for the tallest column's figure */
+}
+
+/* An empty week or day keeps a 2px foot, so the run of time stays readable with no axis. */
+.s-bars-fill {
+  position: relative;
+  width: 100%;
+  max-width: 48px;
+  min-height: 2px;
+  background: var(--ink);
+  transition: opacity 120ms ease-out;
+}
+
+.s-bars li:last-child .s-bars-fill {
+  background: linear-gradient(135deg, var(--ink) 0 12.5%, transparent 12.5% 50%, var(--ink) 50% 62.5%, transparent 62.5%) 0 0 / 7px 7px;
+  box-shadow: inset 0 0 0 1.5px var(--ink);
+}
+
+.s-bars-value {
+  position: absolute;
+  bottom: calc(100% + 4px);
+  left: 50%;
+  transform: translateX(-50%);
+  font-weight: 650;
+  font-size: 0.86rem;
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+}
+
+.s-bars:hover li:not(:hover) .s-bars-fill {
+  opacity: 0.35;
+}
+
+.s-bars-label {
+  display: flex;
+  justify-content: center;
+  height: 1.5em;
+  margin-top: 8px;
+  font-size: 0.82rem;
+  color: var(--ink-2);
+  white-space: nowrap;
+}
+
+/* Many narrow columns: the last date ends at the edge instead of running past it. */
+.s-bars-many li:last-child .s-bars-label {
+  justify-content: flex-end;
+}
+
+/* Eight dates side by side touch on a phone, so every other one goes. */
+@media (max-width: 479.98px) {
+  .s-bars:not(.s-bars-many) li:nth-last-child(even) .s-bars-label {
+    visibility: hidden;
+  }
+}
+
+.s-admin-pair {
+  display: grid;
+  gap: 40px;
+}
+
+@media (min-width: 720px) {
+  .s-admin-pair {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+}
+
+/* A label and its count on a bar as long as its share of the largest. */
+.s-shares {
+  display: grid;
+  gap: 4px;
+  margin: 14px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.s-shares li {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 7px 10px;
+  background: linear-gradient(var(--rule-soft), var(--rule-soft)) no-repeat 0 0;
+  font-size: 0.95rem;
+}
+
+.s-shares span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.s-shares strong {
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+
+/* A list's order, once it is long enough to need one. */
+.s-sort {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.s-sort .s-input {
+  width: auto;
+}
+
+/* Households and people: each on the sheet highlight with a sliver of the sheet between, no
+   rules. The whole line opens it; what it opens to stays on the same ground. */
+.s-rows {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.s-row {
+  background: var(--sheet-hi);
+}
+
+.s-row-top {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0 16px;
+  width: 100%;
+  padding: 16px 18px;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 120ms ease-out;
+}
+
+.s-row-top[aria-expanded="false"]:hover {
+  background: var(--rule-soft);
+}
+
+.s-row-main {
+  min-width: 0;
+}
+
+.s-row-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 10px;
+  font-weight: 700;
+  font-stretch: 104%;
+  font-size: 1.08rem;
+  line-height: 1.35;
+}
+
+.s-row-title .s-dim {
+  font-weight: 400;
+  font-stretch: 100%;
+}
+
+.s-row-sub {
+  display: block;
+  font-size: 0.92rem;
+  line-height: 1.45;
+  color: var(--ink-2);
+  overflow-wrap: anywhere;
+}
+
+.s-row-sub .s-flag {
+  display: block;
+}
+
+/* Under the name on a phone. */
+.s-row-aside {
+  grid-area: 2 / 1;
+  font-size: 0.92rem;
+  line-height: 1.45;
+  color: var(--ink-2);
+}
+
+.s-row-main {
+  grid-area: 1 / 1;
+}
+
+.s-row-arrow {
+  grid-area: 1 / 2 / span 2;
+}
+
+/* From 720px a row is one line: the name, what goes with it, and the aside at the right. */
+@media (min-width: 720px) {
+  .s-row-top {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 15rem) auto;
+    padding-top: 13px;
+    padding-bottom: 13px;
+  }
+
+  .s-row-main {
+    display: grid;
+    grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+    align-items: baseline;
+    gap: 0 16px;
+  }
+
+  .s-row-aside {
+    grid-area: 1 / 2;
+    text-align: right;
+  }
+
+  .s-row-arrow {
+    grid-area: 1 / 3;
+  }
+}
+
+.s-row-arrow {
+  width: 14px;
+  height: 14px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  transition: transform 160ms ease-out;
+}
+
+.s-row-top[aria-expanded="true"] .s-row-arrow {
+  transform: rotate(180deg);
+}
+
+.s-row-open {
+  padding: 4px 18px 22px;
+}
+
+.s-row-open > * + * {
+  margin-top: 20px;
+}
+
+.s-members {
+  display: grid;
+  gap: 14px 24px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+@media (min-width: 640px) {
+  .s-members {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 900px) {
+  .s-members {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+.s-members li {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  line-height: 1.4;
+}
+
+.s-member-name {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 8px;
+  font-weight: 650;
+}
+
+.s-member-name .s-dim {
+  font-weight: 400;
+}
+
+.s-row-facts {
+  max-width: 68ch;
+  font-size: 0.94rem;
+  line-height: 1.6;
+  color: var(--ink-2);
+  text-wrap: pretty;
+}
+
+.s-row-slug {
+  color: var(--ink);
+}
+
+.s-row-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px 24px;
+}
+
+/* A row a link pointed at: the highlighter, fading. */
+.s-row-flash {
+  animation: s-row-flash 1.8s ease-out;
+}
+
+@keyframes s-row-flash {
+  from {
+    background-color: var(--highlight);
+  }
+
+  to {
+    background-color: var(--sheet-hi);
+  }
+}
+
+/* Folded lines (Delete…, the compose form's extras): an underlined line that opens in place. */
+.s-delete > summary,
+.s-compose-extras > summary {
   display: inline-block;
   list-style: none;
   cursor: pointer;
 }
 
-.s-delete > summary::-webkit-details-marker {
+.s-delete > summary::-webkit-details-marker,
+.s-compose-extras > summary::-webkit-details-marker {
   display: none;
 }
 
-.s-delete[open] > summary {
+.s-delete[open] > summary,
+.s-compose-extras[open] > summary {
   text-decoration-color: var(--ink);
+}
+
+/* Open, the delete takes the row's full width under the buttons. */
+.s-delete[open] {
+  flex: 1 0 100%;
 }
 
 .s-delete-panel {
   display: grid;
   gap: 8px;
   margin-top: 12px;
-  padding: 14px 16px 16px;
   max-width: 560px;
-  border: 1.5px solid var(--ink);
-  background: var(--sheet);
 }
 
 .s-delete-panel .s-hint {
@@ -1789,7 +1721,7 @@ th[aria-sort="descending"] .s-sort-arrow {
 }
 
 .s-delete-panel .s-label {
-  margin-top: 4px;
+  margin-top: 8px;
 }
 
 .s-delete-row {
@@ -1798,37 +1730,35 @@ th[aria-sort="descending"] .s-sort-arrow {
   gap: 8px;
 }
 
-/* The compose form: the site's form, the audience first with its pick list unfolding under the
-   chosen line, the message tall, the small fields in a row. */
+/* The compose form: the audience in one line, its pick list under it, the message, the rest folded. */
 .s-compose {
-  gap: 20px;
-  max-width: 760px;
+  gap: 24px;
 }
 
 .s-compose-to {
   display: grid;
-  gap: 8px;
+  gap: 12px;
   margin: 0;
   padding: 0;
   border: 0;
 }
 
 .s-compose-to legend {
-  margin-bottom: 6px;
+  margin-bottom: 8px;
 }
 
-.s-compose .s-check input:disabled + span {
-  color: var(--ink-2);
+.s-compose-audience {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 28px;
 }
 
 .s-picklist {
   display: grid;
-  gap: 4px 20px;
-  max-height: 260px;
+  gap: 8px 24px;
+  max-height: 280px;
   overflow-y: auto;
-  margin: 2px 0 6px 28px;
-  padding: 10px 12px;
-  border: 1.5px solid var(--ink);
+  padding: 16px 18px;
   background: var(--sheet-hi);
 }
 
@@ -1845,8 +1775,10 @@ th[aria-sort="descending"] .s-sort-arrow {
 .s-pick {
   display: flex;
   align-items: baseline;
-  gap: 8px;
-  font-size: 0.9rem;
+  gap: 10px;
+  min-width: 0;
+  font-size: 0.95rem;
+  overflow-wrap: anywhere;
   cursor: pointer;
 }
 
@@ -1866,7 +1798,8 @@ th[aria-sort="descending"] .s-sort-arrow {
 }
 
 .s-textarea {
-  min-height: 200px;
+  min-height: 176px;
+  padding: 12px 14px;
   line-height: 1.5;
   resize: vertical;
   font-family: inherit;
@@ -1875,6 +1808,7 @@ th[aria-sort="descending"] .s-sort-arrow {
 .s-compose-grid {
   display: grid;
   gap: 14px;
+  margin-top: 16px;
 }
 
 @media (min-width: 640px) {
@@ -1886,14 +1820,27 @@ th[aria-sort="descending"] .s-sort-arrow {
 .s-compose-actions {
   display: flex;
   flex-wrap: wrap;
-  align-items: center;
   gap: 10px 14px;
-  padding-top: 14px;
-  border-top: 1px solid var(--rule);
 }
 
-.s-compose-actions .s-hint {
-  margin: 0;
+.s-admin-section .s-h3 + .s-prose {
+  margin-top: 6px;
+}
+
+.s-failed-title {
+  margin-top: 16px;
+}
+
+.s-failed {
+  display: grid;
+  gap: 6px;
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.s-failed .s-dim {
+  margin-left: 8px;
 }
 
 /* The one dialog on the sheet: the confirm before the operator's send. Inked frame, no radius. */

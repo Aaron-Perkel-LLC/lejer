@@ -1,7 +1,9 @@
 "use client";
 
-import { ago, count, fmtDay, fmtWhen, kindLabel, num } from "./format";
-import type { BudgetDto, FailureDto, HouseholdDto, MailKindDto, Section, TotalsDto, WeekDto } from "./types";
+import Bars from "./Bars";
+import Figures from "./Figures";
+import { ago, count, fmtDay, fmtWhen, num } from "./format";
+import type { BudgetDto, FailureDto, HouseholdDto, Section, TotalsDto, WeekDto } from "./types";
 
 /** Something the operator should look at, and where the page takes them for it. */
 interface Attention {
@@ -14,14 +16,13 @@ interface Attention {
 const TICK_STALE_MS = 2 * 60 * 60 * 1000;
 
 /**
- * The first thing the operator sees: the four figures, what needs attention, how the service is
- * doing (the cron, today's mail), and the last eight weeks. Every line links into the section
- * where the thing can be acted on; nothing here is actionable itself.
+ * The first thing the operator sees: whether anything needs a look (each such line links to
+ * where it can be acted on; when nothing does, one sentence says so), the four figures, and the
+ * bills posted by week.
  */
 export default function Overview({
   totals,
   households,
-  today,
   failures,
   weekly,
   budget,
@@ -30,7 +31,6 @@ export default function Overview({
 }: {
   totals: TotalsDto;
   households: HouseholdDto[];
-  today: MailKindDto[];
   failures: FailureDto[];
   weekly: WeekDto[];
   budget: BudgetDto;
@@ -54,69 +54,21 @@ export default function Overview({
   }
   if (failures.length > 0) attention.push({ text: `${count(failures.length, "send")} failed in the last ${failureDays} days.`, section: "email" });
 
-  const sentToday = today.reduce((n, k) => n + k.sent, 0);
-  const failedToday = today.reduce((n, k) => n + k.failed, 0);
-  const byKind = today
-    .filter((k) => k.sent > 0)
-    .sort((a, b) => b.sent - a.sent)
-    .map((k) => `${num(k.sent)} ${kindLabel(k.kind).toLowerCase()}`)
-    .join(", ");
-  const lastBatch = households.filter((h) => h.lastSentAt).sort((a, b) => (a.lastSentAt! < b.lastSentAt! ? 1 : -1))[0] ?? null;
-  const empty = households.filter((h) => h.memberCount === 0).length;
-  const thisWeek = weekly.at(-1)?.week;
+  const weekDetail = (w: WeekDto) =>
+    [count(w.bills, "bill"), w.households ? count(w.households, "new household") : "", w.users ? count(w.users, "new person", "new people") : ""].filter(Boolean).join(", ");
 
   return (
     <div className="s-admin-stack">
-      <dl className="s-stats">
-        <div>
-          <dt>Households</dt>
-          <dd>
-            {num(totals.households)}
-            <small>
-              {totals.householdsDeleting > 0 ? ` ${totals.householdsDeleting} deleting` : ""}
-              {empty > 0 ? ` ${empty} empty` : ""}
-            </small>
-          </dd>
-        </div>
-        <div>
-          <dt>People</dt>
-          <dd>
-            {num(totals.users)}
-            <small>
-              {" "}
-              {num(totals.membershipsJoined)} joined, {num(totals.membershipsPending)} invited
-            </small>
-          </dd>
-        </div>
-        <div>
-          <dt>Bills</dt>
-          <dd>
-            {num(totals.bills)}
-            <small> {num(totals.billsUnpaid)} unpaid</small>
-          </dd>
-        </div>
-        <div>
-          <dt>Email this month</dt>
-          <dd>
-            {num(budget.month)}
-            <small>
-              {" "}
-              of {num(budget.monthQuota)} · {num(budget.today)} today
-            </small>
-          </dd>
-        </div>
-      </dl>
-
-      <section aria-labelledby="attention-title">
-        <div className="s-admin-section-head">
-          <h3 className="s-h3" id="attention-title">
-            Needs attention
+      {attention.length === 0 ? (
+        <p className="s-status">
+          <strong>Nothing needs you.</strong>{" "}
+          {lastTick ? `The hourly run finished ${ago(lastTick, now)}, and no mail has failed in ${failureDays} days.` : `No mail has failed in ${failureDays} days.`}
+        </p>
+      ) : (
+        <section className="s-status" aria-labelledby="attention-title">
+          <h3 id="attention-title">
+            <strong>{attention.length === 1 ? "One thing needs you." : `${num(attention.length)} things need you.`}</strong>
           </h3>
-          <span className="s-hint">{attention.length === 0 ? "nothing" : count(attention.length, "thing")}</span>
-        </div>
-        {attention.length === 0 ? (
-          <p className="s-prose">Nothing: every household has people in it, the cron is ticking, and no mail has failed this week.</p>
-        ) : (
           <ul className="s-attn">
             {attention.map((a, i) => (
               <li key={i}>
@@ -126,71 +78,29 @@ export default function Overview({
               </li>
             ))}
           </ul>
-        )}
-      </section>
+        </section>
+      )}
 
-      <section aria-labelledby="service-title">
-        <div className="s-admin-section-head">
-          <h3 className="s-h3" id="service-title">
-            Service
-          </h3>
-        </div>
-        <dl className="s-kv">
-          <div>
-            <dt>Cron</dt>
-            <dd>{lastTick ? `last tick ${ago(lastTick, now)} (${fmtWhen(lastTick)}), ${count(ticks.length, "household")} ticked` : "has never ticked"}</dd>
-          </div>
-          <div>
-            <dt>Reminders</dt>
-            <dd>{lastBatch ? `last batch ${ago(lastBatch.lastSentAt, now)}: ${count(lastBatch.lastSentCount, "email")} for ${lastBatch.name}` : "no batch sent yet"}</dd>
-          </div>
-          <div>
-            <dt>Email today</dt>
-            <dd>
-              {sentToday === 0 && failedToday === 0 ? "nothing yet (UTC day)" : `${num(sentToday)} sent${byKind ? ` (${byKind})` : ""}${failedToday ? `, ${num(failedToday)} failed` : ""}`}
-              {" · "}
-              <a className="s-link" href="#email">
-                the log
-              </a>
-            </dd>
-          </div>
-          <div>
-            <dt>Ceilings</dt>
-            <dd>
-              {num(budget.dailyCeiling)} a day is the app&apos;s own stop; {num(budget.monthQuota)} a month is the plan&apos;s.
-            </dd>
-          </div>
-        </dl>
-      </section>
+      <Figures
+        items={[
+          { label: "Households", value: num(totals.households) },
+          { label: "People", value: num(totals.users), note: totals.membershipsPending > 0 ? `${num(totals.membershipsPending)} invited` : undefined },
+          { label: "Bills", value: num(totals.bills), note: `${num(totals.billsUnpaid)} unpaid` },
+          { label: "Emails this month", value: num(budget.month), note: `${num(budget.today)} today` },
+        ]}
+      />
 
-      <section aria-labelledby="weeks-title">
-        <div className="s-admin-section-head">
-          <h3 className="s-h3" id="weeks-title">
-            Last {weekly.length} weeks
-          </h3>
-          <span className="s-hint">what was created, by ISO week (UTC)</span>
-        </div>
-        <table className="s-table s-table-tight">
-          <thead>
-            <tr>
-              <th scope="col">Week of</th>
-              <th scope="col" className="s-num">Households</th>
-              <th scope="col" className="s-num">People</th>
-              <th scope="col" className="s-num">Bills</th>
-            </tr>
-          </thead>
-          <tbody>
-            {[...weekly].reverse().map((w) => (
-              <tr key={w.week}>
-                <td className="s-nowrap">{w.week === thisWeek ? `This week (${fmtDay(w.week)})` : fmtDay(w.week)}</td>
-                <td className="s-num">{w.households ? num(w.households) : ""}</td>
-                <td className="s-num">{w.users ? num(w.users) : ""}</td>
-                <td className="s-num">{w.bills ? num(w.bills) : ""}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </section>
+      <Bars
+        id="weeks-title"
+        title="Bills posted"
+        note={`by week, last ${weekly.length} weeks`}
+        bars={weekly.map((w, i) => ({
+          key: w.week,
+          label: fmtDay(w.week),
+          value: w.bills,
+          detail: `${i === weekly.length - 1 ? "This week" : `Week of ${fmtDay(w.week)}`}: ${weekDetail(w)}`,
+        }))}
+      />
     </div>
   );
 }

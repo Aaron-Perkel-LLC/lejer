@@ -5,18 +5,16 @@ import { requireSuperadmin } from "@/lib/superadmin";
 import { VISIT_PAGES, isVisitPage } from "@/lib/visit-pages";
 import { deleteHouseholdAction, deleteUserAction, sendOperatorNoteAction } from "./actions";
 import AdminSections from "./AdminSections";
-import { count, fmtDate } from "./format";
-import type { HouseholdDto, PersonDto, WaitlistDto } from "./types";
+import { fmtDate } from "./format";
+import type { HouseholdDto, PersonDto } from "./types";
 
 // The operator's page (ARCHITECTURE.md §4 "Cross-household reads for the operator"), in
-// sections (AdminSections.tsx): an overview of the service and what needs attention, visits to the
-// public pages, every
-// household and every person as sortable tables whose rows open to their facts and their
-// delete, the compose form for a note about the service with its audience picked in place and
-// the mail log beneath it, and the launch waitlist. Everything is loaded once here
-// (lib/admin.ts) and handed to the sections as plain data; the three writes are the actions in
-// actions.ts. Nothing is a link into a household: the operator isn't a member, and the page
-// shows no amounts or statements.
+// sections (AdminSections.tsx): an overview of the service and what needs attention, visits to
+// the public pages, every household and every person as lists whose rows open to their facts
+// and their delete, and the compose form for a note about the service with what's been sent
+// under it. Everything is loaded once here (lib/admin.ts) and handed to the sections as plain
+// data; the three writes are the actions in actions.ts. Nothing is a link into a household: the
+// operator isn't a member, and the page shows no amounts or statements.
 
 export const metadata: Metadata = { title: "Admin", robots: { index: false, follow: false } };
 
@@ -63,22 +61,16 @@ export default async function AdminPage({ searchParams }: PageProps<"/admin">) {
     mutedUpdates: u.mutedUpdates,
     seats: u.memberships.map((m) => ({ householdId: m.householdId, householdName: m.householdName, slug: m.slug, role: m.role, joined: m.joinedAt !== null })),
   }));
-  const waitlist: WaitlistDto[] = v.waitlist.map((w) => ({ email: w.email, createdAt: iso(w.createdAt)!, notifiedAt: iso(w.notifiedAt) }));
 
   return (
     <main className="s-wrap s-admin">
-      <header className="s-admin-head">
-        <h1 className="s-h1">Admin</h1>
-        <p className="s-lede">
-          {BRAND.name} has {count(v.totals.households, "household")}, {count(v.totals.users, "person", "people")} and {count(v.totals.bills, "bill")} on record.
-        </p>
-      </header>
+      <h1 className="sr-only">Admin</h1>
       <AdminSections
         now={now.toISOString()}
         totals={v.totals}
         households={households}
         people={people}
-        waitlist={waitlist}
+        waitlist={v.waitlist}
         today={v.today}
         failures={v.failures.map((f) => ({ sentAt: iso(f.sentAt)!, kind: f.kind, householdName: f.householdName }))}
         weekly={v.weekly}

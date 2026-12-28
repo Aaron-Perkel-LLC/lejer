@@ -3,7 +3,7 @@
 // deleting a household (ARCHITECTURE.md §4 "Cross-household reads for the operator"); the
 // operator's email is lib/operator-mail.ts, on the same reads. Metadata, counts, names and
 // addresses, the month's and today's sends against the ceilings (lib/mail-limits.ts), the last
-// eight weeks of sign-ups and bills, and the waitlist with who has been told (0018); the
+// eight weeks of sign-ups and bills, and how many waitlist addresses still wait for a note (0018); the
 // functions return no amounts, hashes, file paths or tokens, so the page can't either. The
 // writes reuse the household library under a system scope, so there is no new owner-connection
 // call site.
@@ -113,8 +113,8 @@ export interface AdminView {
   failures: AdminEmailFailure[];
   /** The last WEEKS ISO weeks, oldest first, this week last. */
   weekly: AdminWeek[];
-  /** The coming-soon page's sign-ups (0015), newest first, with when the launch note reached them (0018). Global, no RLS, read directly. */
-  waitlist: { email: string; createdAt: Date; notifiedAt: Date | null }[];
+  /** The coming-soon page's sign-ups (0015) as counts: still waiting for a note, and told (0018). Global, no RLS, read directly. */
+  waitlist: { waiting: number; told: number };
   /** Visits to the public pages (0021). Global, no RLS, read directly. */
   visits: VisitStats;
   since: { day: Date; month: Date; failures: Date };
@@ -146,7 +146,7 @@ export async function loadAdmin(user: User, now = new Date()): Promise<AdminView
   const failuresSince = new Date(now.getTime() - FAILURE_DAYS * 24 * 60 * 60 * 1000);
   const operators = superadminEmails();
   return withUser(user.id, async (tx: Tx) => {
-    const [households, rawUsers, mutes, [totals], today, [{ monthSends }], failures, weekly, waitlist, visits] = await Promise.all([
+    const [households, rawUsers, mutes, [totals], today, [{ monthSends }], failures, weekly, [waitlist], visits] = await Promise.all([
       selectHouseholds(tx),
       selectUsers(tx),
       selectUserMutes(tx),
@@ -160,7 +160,7 @@ export async function loadAdmin(user: User, now = new Date()): Promise<AdminView
         SELECT sent_at AS "sentAt", kind, household_name AS "householdName"
         FROM admin_email_failures(${failuresSince}, ${FAILURE_ROWS})`,
       tx<AdminWeek[]>`SELECT week, households, users, bills FROM admin_weekly(${WEEKS})`,
-      tx<AdminView["waitlist"]>`SELECT email, created_at AS "createdAt", notified_at AS "notifiedAt" FROM waitlist ORDER BY created_at DESC`,
+      tx<AdminView["waitlist"][]>`SELECT count(*) FILTER (WHERE notified_at IS NULL)::int AS waiting, count(notified_at)::int AS told FROM waitlist`,
       loadVisits(tx, now),
     ]);
     const mutedUpdates = new Set(mutes.filter((m) => m.muted.includes("updates")).map((m) => m.id));

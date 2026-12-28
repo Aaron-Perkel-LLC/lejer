@@ -2,9 +2,9 @@
 // strings, the server's "now" alongside so relative times agree between the server render and
 // the browser. page.tsx builds these from lib/admin.ts's AdminView.
 
-export const SECTIONS = ["overview", "visitors", "households", "people", "email", "waitlist"] as const;
+export const SECTIONS = ["overview", "visitors", "households", "people", "email"] as const;
 export type Section = (typeof SECTIONS)[number];
-export const SECTION_LABEL: Record<Section, string> = { overview: "Overview", visitors: "Visitors", households: "Households", people: "People", email: "Email", waitlist: "Waitlist" };
+export const SECTION_LABEL: Record<Section, string> = { overview: "Overview", visitors: "Visitors", households: "Households", people: "People", email: "Email" };
 
 export interface MemberDto {
   userId: number;
@@ -53,10 +53,10 @@ export interface PersonDto {
   seats: SeatDto[];
 }
 
+/** The coming-soon page's list as counts: how many still wait for a note, how many have had it. */
 export interface WaitlistDto {
-  email: string;
-  createdAt: string;
-  notifiedAt: string | null;
+  waiting: number;
+  told: number;
 }
 
 export interface MailKindDto {

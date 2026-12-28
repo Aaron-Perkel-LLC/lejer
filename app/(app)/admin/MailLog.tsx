@@ -3,70 +3,38 @@
 import { count, fmtWhen, kindLabel, num } from "./format";
 import type { BudgetDto, FailureDto, MailKindDto } from "./types";
 
-/** What went out today, by kind, and what failed in the last week: the Email section's record. */
+/** The Email section's record: today's sends and the month's in two sentences, then the week's failures, if any. */
 export default function MailLog({ today, failures, failureDays, budget }: { today: MailKindDto[]; failures: FailureDto[]; failureDays: number; budget: BudgetDto }) {
   const sent = today.reduce((n, k) => n + k.sent, 0);
   const failed = today.reduce((n, k) => n + k.failed, 0);
+  const kinds = today
+    .filter((k) => k.sent > 0)
+    .sort((a, b) => b.sent - a.sent)
+    .map((k) => `${kindLabel(k.kind).toLowerCase()} ${num(k.sent)}`)
+    .join(", ");
   return (
-    <div className="s-admin-stack">
-      <section aria-labelledby="mail-today-title">
-        <div className="s-admin-section-head">
-          <h3 className="s-h3" id="mail-today-title">
-            Today, by kind
-          </h3>
-          <span className="s-hint">
-            {sent === 0 && failed === 0 ? "nothing yet (UTC day)" : `${num(sent)} sent${failed ? `, ${num(failed)} failed` : ""} · ${num(budget.month)} this month of ${num(budget.monthQuota)}`}
-          </span>
-        </div>
-        {today.length > 0 && (
-          <table className="s-table s-table-tight">
-            <thead>
-              <tr>
-                <th scope="col">Kind</th>
-                <th scope="col" className="s-num">Sent</th>
-                <th scope="col" className="s-num">Failed</th>
-              </tr>
-            </thead>
-            <tbody>
-              {today.map((k) => (
-                <tr key={k.kind}>
-                  <td>{kindLabel(k.kind)}</td>
-                  <td className="s-num">{num(k.sent)}</td>
-                  <td className={`s-num ${k.failed ? "s-flag" : ""}`}>{k.failed ? num(k.failed) : ""}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        )}
-      </section>
-      <section aria-labelledby="mail-failures-title">
-        <div className="s-admin-section-head">
-          <h3 className="s-h3" id="mail-failures-title">
-            Failed sends, last {failureDays} days
-          </h3>
-          <span className="s-hint">{failures.length === 0 ? "none" : count(failures.length, "failure")}</span>
-        </div>
-        {failures.length > 0 && (
-          <table className="s-table s-table-tight">
-            <thead>
-              <tr>
-                <th scope="col">When</th>
-                <th scope="col">Kind</th>
-                <th scope="col">Household</th>
-              </tr>
-            </thead>
-            <tbody>
-              {failures.map((f, i) => (
-                <tr key={i}>
-                  <td className="s-mono s-nowrap">{fmtWhen(f.sentAt)}</td>
-                  <td>{kindLabel(f.kind)}</td>
-                  <td>{f.householdName ?? "account mail"}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        )}
-      </section>
-    </div>
+    <section aria-labelledby="mail-title">
+      <h3 className="s-h3" id="mail-title">
+        Sent so far
+      </h3>
+      <p className="s-prose">
+        {sent + failed === 0 ? "Nothing today (UTC)" : `${num(sent)} today${kinds ? ` (${kinds})` : ""}${failed ? `, ${num(failed)} failed` : ""}`}. {num(budget.month)} of the plan&apos;s {num(budget.monthQuota)} this month.
+        {failures.length === 0 && ` None failed in ${failureDays} days.`}
+      </p>
+      {failures.length > 0 && (
+        <>
+          <p className="s-flag s-failed-title">
+            {count(failures.length, "send")} failed in the last {failureDays} days
+          </p>
+          <ul className="s-failed">
+            {failures.map((f, i) => (
+              <li key={i}>
+                {kindLabel(f.kind)} for {f.householdName ?? "an account"} <span className="s-dim">{fmtWhen(f.sentAt)}</span>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+    </section>
   );
 }

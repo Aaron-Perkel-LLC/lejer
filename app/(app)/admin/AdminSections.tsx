@@ -3,13 +3,11 @@
 import { useCallback, useEffect, useState } from "react";
 import Flash from "@/app/components/Flash";
 import ComposeForm from "./ComposeForm";
-import HouseholdsTable from "./HouseholdsTable";
+import HouseholdsList from "./HouseholdsList";
 import MailLog from "./MailLog";
 import Overview from "./Overview";
-import PeopleTable, { unreachable } from "./PeopleTable";
+import PeopleList from "./PeopleList";
 import VisitorsSection from "./VisitorsSection";
-import WaitlistSection from "./WaitlistSection";
-import { count, num } from "./format";
 import {
   type Audience,
   type BudgetDto,
@@ -28,19 +26,19 @@ import {
   type WeekDto,
 } from "./types";
 
-// The admin page's sections, one shown at a time: a list beside the content on a desktop, one
-// picker on a phone, so it never reads as a second site nav. The open section lives in the
-// hash (#people, #households:7 flashes that row, #email:waitlist opens the compose form on the
-// waitlist), so links from Overview, the flash redirects after an action and a reload all land
-// where the operator was. Every section is in the page, hidden, so a plain fetch of the page
-// (verify's http suite, a reader without JavaScript) still carries all of it.
+// The admin page's sections, one shown at a time. The list of them is the page's title: five
+// words in heading type, the open one in ink. The open section lives in the
+// hash (#people, #households:7 opens and flashes that row), so links from Overview, the flash
+// redirects after an action and a reload all land where the operator was. Every section is in
+// the page, hidden, so a plain fetch of the page (verify's http suite, a reader without
+// JavaScript) still carries all of it.
 
 interface Props {
   now: string;
   totals: TotalsDto;
   households: HouseholdDto[];
   people: PersonDto[];
-  waitlist: WaitlistDto[];
+  waitlist: WaitlistDto;
   today: MailKindDto[];
   failures: FailureDto[];
   weekly: WeekDto[];
@@ -53,7 +51,6 @@ interface Props {
 }
 
 const isSection = (v: string): v is Section => (SECTIONS as readonly string[]).includes(v);
-const isAudience = (v: string): v is Audience => ["everyone", "households", "users", "waitlist"].includes(v);
 
 export default function AdminSections(p: Props) {
   const [section, setSection] = useState<Section>("overview");
@@ -68,17 +65,16 @@ export default function AdminSections(p: Props) {
       setSection(raw);
       if ((raw === "households" || raw === "people") && arg) setFocus({ section: raw, id: Number(arg), n: Date.now() });
       else setFocus(null);
-      if (raw === "email" && arg && isAudience(arg)) setAudience(arg);
     };
     read();
     window.addEventListener("hashchange", read);
     return () => window.removeEventListener("hashchange", read);
   }, []);
 
-  const go = useCallback((s: Section, arg?: string) => {
+  const go = useCallback((s: Section) => {
     setSection(s);
     setFocus(null);
-    history.replaceState(history.state, "", `#${s}${arg ? `:${arg}` : ""}`);
+    history.replaceState(history.state, "", `#${s}`);
     window.scrollTo({ top: 0 });
   }, []);
 
@@ -95,33 +91,11 @@ export default function AdminSections(p: Props) {
     go("email");
   };
 
-  const waiting = p.waitlist.filter((w) => w.notifiedAt === null).length;
-  const reachable = p.people.filter((x) => unreachable(x) === null).length;
-  const counts: Record<Section, string> = {
-    overview: "",
-    visitors: "",
-    households: num(p.households.length),
-    people: num(p.people.length),
-    email: p.budget.today ? num(p.budget.today) : "",
-    waitlist: p.waitlist.length ? num(p.waitlist.length) : "",
-  };
-  const summary: Record<Section, string> = {
-    overview: "How the service is doing, and what needs a look.",
-    visitors: "Signed-out people on the public pages, and how far they get.",
-    households: `${count(p.households.length, "household")} · ${num(p.totals.membershipsJoined)} joined, ${num(p.totals.membershipsPending)} invited.`,
-    people: `${count(p.people.length, "account")} · ${count(reachable, "person", "people")} can be emailed from here.`,
-    email: "A note about the service, sent from the contact address with your reply address on it.",
-    waitlist:
-      p.waitlist.length === 0
-        ? "Addresses left on the coming-soon page."
-        : `${count(p.waitlist.length, "address", "addresses")} from the coming-soon page · ${waiting === 0 ? "everyone has had the launch note" : `${num(waiting)} waiting for the launch note`}.`,
-  };
-
   const content: Record<Section, React.ReactNode> = {
-    overview: <Overview totals={p.totals} households={p.households} today={p.today} failures={p.failures} weekly={p.weekly} budget={p.budget} failureDays={p.failureDays} now={p.now} />,
+    overview: <Overview totals={p.totals} households={p.households} failures={p.failures} weekly={p.weekly} budget={p.budget} failureDays={p.failureDays} now={p.now} />,
     visitors: <VisitorsSection visits={p.visits} households={p.households} />,
-    households: <HouseholdsTable households={p.households} focus={focus?.section === "households" ? focus : null} now={p.now} onEmail={emailHousehold} deleteAction={p.actions.deleteHousehold} />,
-    people: <PeopleTable people={p.people} focus={focus?.section === "people" ? focus : null} onEmail={emailPerson} deleteAction={p.actions.deleteUser} />,
+    households: <HouseholdsList households={p.households} focus={focus?.section === "households" ? focus : null} now={p.now} onEmail={emailHousehold} deleteAction={p.actions.deleteHousehold} />,
+    people: <PeopleList people={p.people} focus={focus?.section === "people" ? focus : null} onEmail={emailPerson} deleteAction={p.actions.deleteUser} />,
     email: (
       <div className="s-admin-stack">
         <ComposeForm
@@ -136,7 +110,7 @@ export default function AdminSections(p: Props) {
             mutedUpdates: u.mutedUpdates,
           }))}
           households={p.households.map((h) => ({ id: h.id, name: h.name, joinedCount: h.joinedCount }))}
-          waitlist={{ waiting, told: p.waitlist.length - waiting }}
+          waitlist={p.waitlist}
           audience={audience}
           onAudience={setAudience}
           picks={picks}
@@ -147,48 +121,26 @@ export default function AdminSections(p: Props) {
         <MailLog today={p.today} failures={p.failures} failureDays={p.failureDays} budget={p.budget} />
       </div>
     ),
-    waitlist: <WaitlistSection waitlist={p.waitlist} onCompose={() => go("email", "waitlist")} />,
   };
 
   return (
-    <div className="s-admin-grid">
+    <>
       <nav className="s-admin-nav" aria-label="Admin sections">
-        <label className="s-admin-nav-phone">
-          <span className="sr-only">Section</span>
-          <select className="s-input s-input-sm" value={section} onChange={(e) => go(e.target.value as Section)}>
-            {SECTIONS.map((s) => (
-              <option key={s} value={s}>
-                {SECTION_LABEL[s]}
-                {counts[s] ? ` (${counts[s]})` : ""}
-              </option>
-            ))}
-          </select>
-        </label>
-        <ul className="s-admin-nav-list">
-          {SECTIONS.map((s) => (
-            <li key={s}>
-              <button type="button" aria-current={section === s ? "true" : undefined} onClick={() => go(s)}>
-                <span>{SECTION_LABEL[s]}</span>
-                {counts[s] && <span className="s-admin-nav-count s-mono">{counts[s]}</span>}
-              </button>
-            </li>
-          ))}
-        </ul>
-      </nav>
-      <div className="s-admin-main">
         {SECTIONS.map((s) => (
-          <section key={s} className="s-admin-section" aria-labelledby={`section-${s}`} hidden={section !== s}>
-            <div className="s-admin-section-top">
-              <h2 className="s-admin-h2" id={`section-${s}`}>
-                {SECTION_LABEL[s]}
-              </h2>
-              <p className="s-hint">{summary[s]}</p>
-            </div>
-            {section === s && <Flash ok={p.flash.ok} err={p.flash.err} site />}
-            {content[s]}
-          </section>
+          <button key={s} type="button" aria-current={section === s ? "true" : undefined} onClick={() => go(s)}>
+            {SECTION_LABEL[s]}
+          </button>
         ))}
-      </div>
-    </div>
+      </nav>
+      {SECTIONS.map((s) => (
+        <section key={s} className="s-admin-section" aria-labelledby={`section-${s}`} hidden={section !== s}>
+          <h2 className="sr-only" id={`section-${s}`}>
+            {SECTION_LABEL[s]}
+          </h2>
+          {section === s && <Flash ok={p.flash.ok} err={p.flash.err} site />}
+          {content[s]}
+        </section>
+      ))}
+    </>
   );
 }
