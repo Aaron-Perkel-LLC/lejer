@@ -7,6 +7,7 @@ import HouseholdsTable from "./HouseholdsTable";
 import MailLog from "./MailLog";
 import Overview from "./Overview";
 import PeopleTable, { unreachable } from "./PeopleTable";
+import VisitorsSection from "./VisitorsSection";
 import WaitlistSection from "./WaitlistSection";
 import { count, num } from "./format";
 import {
@@ -22,6 +23,7 @@ import {
   SECTIONS,
   type Section,
   type TotalsDto,
+  type VisitsDto,
   type WaitlistDto,
   type WeekDto,
 } from "./types";
@@ -42,6 +44,7 @@ interface Props {
   today: MailKindDto[];
   failures: FailureDto[];
   weekly: WeekDto[];
+  visits: VisitsDto;
   budget: BudgetDto;
   failureDays: number;
   contactEmail: string;
@@ -96,6 +99,7 @@ export default function AdminSections(p: Props) {
   const reachable = p.people.filter((x) => unreachable(x) === null).length;
   const counts: Record<Section, string> = {
     overview: "",
+    visitors: "",
     households: num(p.households.length),
     people: num(p.people.length),
     email: p.budget.today ? num(p.budget.today) : "",
@@ -103,6 +107,7 @@ export default function AdminSections(p: Props) {
   };
   const summary: Record<Section, string> = {
     overview: "How the service is doing, and what needs a look.",
+    visitors: "Signed-out people on the public pages, and how far they get.",
     households: `${count(p.households.length, "household")} · ${num(p.totals.membershipsJoined)} joined, ${num(p.totals.membershipsPending)} invited.`,
     people: `${count(p.people.length, "account")} · ${count(reachable, "person", "people")} can be emailed from here.`,
     email: "A note about the service, sent from the contact address with your reply address on it.",
@@ -114,6 +119,7 @@ export default function AdminSections(p: Props) {
 
   const content: Record<Section, React.ReactNode> = {
     overview: <Overview totals={p.totals} households={p.households} today={p.today} failures={p.failures} weekly={p.weekly} budget={p.budget} failureDays={p.failureDays} now={p.now} />,
+    visitors: <VisitorsSection visits={p.visits} households={p.households} />,
     households: <HouseholdsTable households={p.households} focus={focus?.section === "households" ? focus : null} now={p.now} onEmail={emailHousehold} deleteAction={p.actions.deleteHousehold} />,
     people: <PeopleTable people={p.people} focus={focus?.section === "people" ? focus : null} onEmail={emailPerson} deleteAction={p.actions.deleteUser} />,
     email: (

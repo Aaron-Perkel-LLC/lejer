@@ -2,6 +2,7 @@ import Link from "next/link";
 import { signOut, switchAccount } from "@/app/(site)/login/actions";
 import { archivo, martian } from "@/app/site-fonts";
 import LegalLine from "@/app/components/LegalLine";
+import VisitBeacon from "@/app/components/VisitBeacon";
 import { BRAND } from "@/lib/brand";
 import { launchGated } from "@/lib/gate";
 import { SITE_LINKS } from "@/lib/site";
@@ -151,6 +152,7 @@ export default function SiteShell({
             </div>
           </footer>
         </div>
+        {!user && <VisitBeacon />}
       </body>
     </html>
   );

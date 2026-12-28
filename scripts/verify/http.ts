@@ -5,6 +5,7 @@
 // them by prefix, before the rows, on every run.
 
 import { type ChildProcess, execFileSync, spawn } from "node:child_process";
+import { createHmac } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { billPdfKey, blobExists, putBillPdf } from "@/lib/blob";
@@ -291,6 +292,33 @@ async function gatedSuite(r: Results, owner: Sql, server: Server, id: (file: str
   r.check("…and says so", pg.status === 200 && plain(pg.html).includes("won&#x27;t get bill notices from Verify HG"), pg.status);
   ures = await formPost("/account", id("app/(app)/account/actions.ts", "updateMailPrefs"), { householdId: String(g.id), on: ["reminders", "notices", "thanks", "notes"] }, gMember);
   r.check("the account page turns them back on", ures.status === 303 && (loc(ures).searchParams.get("ok") ?? "").includes("saved") && (await mutedNow()).length === 0, loc(ures).search);
+
+  r.section("http: visit counts (/api/visit)");
+  const ua = `Mozilla/5.0 verify-${RUN}`;
+  const visit = (body: string, headers: Record<string, string> = {}) =>
+    fetch(`${base}/api/visit`, { method: "POST", body, headers: { "user-agent": ua, "sec-fetch-site": "same-origin", "x-forwarded-for": "203.0.113.9", ...headers } });
+  const [{ day: vDay }] = await owner<{ day: string }[]>`SELECT (now() AT TIME ZONE 'UTC')::date::text AS day`;
+  const visitRows = async () => {
+    const [s] = await owner<{ salt: string }[]>`SELECT salt FROM visit_salts WHERE day = ${vDay}`;
+    if (!s) return { visitor: "", pages: "" };
+    const visitor = createHmac("sha256", s.salt).update(`203.0.113.9\n${ua}`).digest("hex").slice(0, 32);
+    const rows = await owner<{ page: string }[]>`SELECT page FROM visits WHERE day = ${vDay} AND visitor = ${visitor} ORDER BY page`;
+    return { visitor, pages: rows.map((x) => x.page).join() };
+  };
+  const refusals = await Promise.all([
+    visit('{"page":"home"}', { "sec-fetch-site": "cross-site" }),
+    visit('{"page":"home"}', { "user-agent": "curl/8" }),
+    visit('{"page":"/oak-lane"}'),
+    visit("null"),
+    visit("not json"),
+  ]);
+  r.check("another site, a script, an unlisted page and junk → 204, nothing counted", refusals.every((x) => x.status === 204) && (await visitRows()).pages === "", refusals.map((x) => x.status));
+  const counted = await visit('{"page":"about","source":"reddit.com"}');
+  const vr = await visitRows();
+  r.check("a browser on a public page, no cookie → 204, one row and no cookie set", counted.status === 204 && !counted.headers.has("set-cookie") && vr.pages === "about", vr);
+  pg = await page("/admin", op);
+  r.check("/admin's Visitors section shows the count and where it came from", pg.html.includes('id="section-visitors"') && pg.html.includes("Left after one page") && pg.html.includes("reddit.com"), pg.status);
+  if (vr.visitor) await owner`DELETE FROM visits WHERE day = ${vDay} AND visitor = ${vr.visitor}`;
 
   r.section("http: /admin's writes");
   const adminAction = (name: string, fields: Record<string, string>, cookie: string) => formPost("/admin", id("app/(app)/admin/actions.ts", name), fields, cookie);
