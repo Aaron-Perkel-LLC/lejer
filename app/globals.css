@@ -930,14 +930,6 @@ select {
       grid-column: 1 / -1;
     }
 
-    .table-stack-bills tr,
-    .table-stack-owes tr {
-      grid-template-columns: auto 1fr auto;
-      grid-template-areas:
-        "bill bill amount"
-        "due status actions";
-    }
-
     /* The portal's bills carry up to four row actions (view, download, remind, edit), so on a
        phone they get their own row under the check-offs instead of crowding the due date. */
     .table-stack-owes tr {

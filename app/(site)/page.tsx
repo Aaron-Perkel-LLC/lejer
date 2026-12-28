@@ -5,7 +5,6 @@ import { launchGated, launchHeading } from "@/lib/gate";
 import { publicPage } from "@/app/metadata";
 import { HOME_DESCRIPTION } from "@/lib/site";
 import ComingSoon from "./ComingSoon";
-import FloorPlan, { type UtilId } from "./FloorPlan";
 import Signup, { Arrow } from "./Signup";
 import StructuredData from "./StructuredData";
 
@@ -20,7 +19,7 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 // "/" for everyone, signed in or not (lib/site.ts). Households live at /{slug}.
-// Top to bottom: the pitch and the way in, the one drawing, three facts, a last chance to start.
+// Top to bottom: the pitch and the way in beside what you'd see once you're in, then three facts.
 // While the launch gate is on (lib/gate.ts) it is the coming-soon page instead.
 export default function Home() {
   if (launchGated())
@@ -30,41 +29,59 @@ export default function Home() {
         <ComingSoon />
       </>
     );
-  // Sample due dates, relative to today so the plan never looks stale.
-  const fmt = (days: number) => {
+  // Sample due dates, relative to today so the sample never looks stale.
+  const due = (days: number) => {
     const d = new Date();
     d.setDate(d.getDate() + days);
     return d.toLocaleDateString("en-US", { month: "short", day: "numeric" });
-  };
-  const due: Record<UtilId, string> = {
-    electric: fmt(6),
-    gas: fmt(5),
-    water: fmt(19),
-    wifi: fmt(12),
   };
 
   return (
     <main>
       <StructuredData />
       <section className="s-hero" aria-labelledby="hero-title">
-        <div className="s-wrap">
-          <h1 className="s-h1" id="hero-title">
-            Every house bill, split and on the record.
-          </h1>
-          <p className="s-lede">
-            Whoever gets the bill posts it with the statement. Everyone sees their share and gets
-            a reminder before it&apos;s due, and whoever paid the bill checks them off once
-            they&apos;ve paid their share. Free, with no ads and no card, and it never moves money.
-          </p>
-          <Signup id="hero-email" />
+        <div className="s-wrap s-hero-row">
+          <div>
+            <h1 className="s-h1" id="hero-title">
+              Every house bill, split and on the record.
+            </h1>
+            <p className="s-lede">
+              Post a bill and everyone sees their share, gets a reminder before it&apos;s due, and
+              gets checked off once they&apos;ve paid you back. Free, no ads, no card.
+            </p>
+            <Signup id="hero-email" />
+          </div>
+          {/* The demo household's overview in miniature (Robin's, lib/demo.ts), so the names and
+              amounts here are the ones behind "Try the demo". */}
+          <section className="s-sample" aria-label="What a sample household's overview shows">
+            <h2 className="s-sample-label">You owe</h2>
+            <p className="s-sample-total">$26.39</p>
+            <ul>
+              <li>
+                <span>
+                  <b>Gas</b> to Casey, due {due(5)}
+                </span>
+                <strong>$15.60</strong>
+              </li>
+              <li>
+                <span>
+                  <b>Water</b> to Morgan, due {due(19)}
+                </span>
+                <strong>$10.79</strong>
+              </li>
+            </ul>
+            <h2 className="s-sample-label">Owed to you</h2>
+            <ul>
+              <li>
+                <span>
+                  <b>Wifi</b> Jordan paid. Casey and Morgan haven&apos;t.
+                </span>
+                <strong>$40.00</strong>
+              </li>
+            </ul>
+          </section>
         </div>
       </section>
-
-      <div className="s-wrap">
-        <section className="s-sheet" aria-label="A sample household, drawn as a floor plan">
-          <FloorPlan due={due} />
-        </section>
-      </div>
 
       <section className="s-section" aria-labelledby="facts-title">
         <div className="s-wrap">
@@ -96,18 +113,6 @@ export default function Home() {
               <Arrow />
             </Link>
           </p>
-        </div>
-      </section>
-
-      <section className="s-close" aria-labelledby="close-title">
-        <div className="s-wrap s-close-row">
-          <div>
-            <h2 className="s-h2" id="close-title">
-              Put the next bill on the record.
-            </h2>
-            <p className="s-prose">Invite your roommates by email. Private to your household, free, no card.</p>
-          </div>
-          <Signup id="close-email" />
         </div>
       </section>
     </main>

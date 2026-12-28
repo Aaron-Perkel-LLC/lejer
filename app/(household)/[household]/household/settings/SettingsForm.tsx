@@ -28,9 +28,10 @@ export interface SettingsContext {
 /**
  * The admin's settings form: one form, one Save. Errors come back inline with everything that
  * was typed (useActionState); the schedule sentence and the sender preview follow the inputs as
- * they change, so the effect of a number is readable before saving. The form counts what has
- * changed since it loaded, and the Save row sticks to the bottom of the screen at every width
- * ("2 changes · Save settings") as soon as anything has, so a long page never hides it.
+ * they change, so the effect of a number is readable before saving. Each group is a row that says
+ * what it's set to and opens to its fields. The form counts what has changed since it loaded, and
+ * the Save row appears, stuck to the bottom of the screen ("2 changes · Save settings"), only once
+ * something has.
  *
  * The Look group is the exception: picking a theme (or statement's dark-mode choice) moves
  * <html> to it at once and saves it on its own through saveLookAction, so nobody scrolls to
@@ -115,9 +116,15 @@ function Fields({ v, state, formAction, pending, c }: { v: Values; state: Settin
   const [fromName, setFromName] = useState(v.fromName);
   const sender = `${fromName.replace(/["<>\\]/g, "").trim() || householdName} via ${BRAND.name}`;
   const { formRef, changes, recount } = useChangeCount();
+  const refused = state.errors.length > 0;
+  // A field the browser refuses can't take focus inside a closed row, so open its row first.
+  const reveal = (e: React.InvalidEvent<HTMLFormElement>) => {
+    const row = (e.target as HTMLElement).closest("details");
+    if (row) row.open = true;
+  };
 
   return (
-    <form ref={formRef} action={formAction} className="space-y-8" onChange={recount} onInput={recount}>
+    <form ref={formRef} action={formAction} className="space-y-8" onChange={recount} onInput={recount} onInvalidCapture={reveal}>
       {/* While a mode or payer change is pending, Enter in a field must not save past the
           question: the first submit button is the form's default, and a disabled one blocks
           implicit submission. Save (which asks) is the only way through. */}
@@ -132,226 +139,231 @@ function Fields({ v, state, formAction, pending, c }: { v: Values; state: Settin
         </div>
       )}
 
-      <Group title="Household">
-        <div className="grid gap-4 sm:grid-cols-2">
-          <div>
-            <label className="field-label" htmlFor="name">Name</label>
-            <input className="field-input" id="name" name="name" defaultValue={v.name} maxLength={NAME_MAX} required autoComplete="off" />
-            <p className="field-hint">
-              Its address stays <span className="figure text-ink">/{c.slug}</span> when you rename it.
-            </p>
+      <div className="panel divide-y divide-line-soft">
+        <Group title="Household" open={refused} now={`${householdName}, ${mode === "single_payer" ? `${payerName} pays every bill` : "each bill type has an owner"}`}>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div>
+              <label className="field-label" htmlFor="name">Name</label>
+              <input className="field-input" id="name" name="name" defaultValue={v.name} maxLength={NAME_MAX} required autoComplete="off" />
+              <p className="field-hint">
+                Its address stays <span className="figure text-ink">/{c.slug}</span> when you rename it.
+              </p>
+            </div>
+            <div>
+              <label className="field-label" htmlFor="tagline">Tagline</label>
+              <input className="field-input" id="tagline" name="tagline" defaultValue={v.tagline} maxLength={TAGLINE_MAX} placeholder="Optional, like “Utilities, split evenly”" autoComplete="off" />
+              <p className="field-hint">Shown beside the name in the header on wider screens.</p>
+            </div>
           </div>
-          <div>
-            <label className="field-label" htmlFor="tagline">Tagline</label>
-            <input className="field-input" id="tagline" name="tagline" defaultValue={v.tagline} maxLength={TAGLINE_MAX} placeholder="Optional, like “Utilities, split evenly”" autoComplete="off" />
-            <p className="field-hint">Shown beside the name in the header on wider screens.</p>
-          </div>
-        </div>
-        <div className="sm:max-w-sm">
-          <label className="field-label" htmlFor="timezone">Time zone</label>
-          <TimezoneSelect zones={zones} fallback={v.timezone} />
-          <p className="field-hint">Today&apos;s date, due-date countdowns and the reminder send time all follow it.</p>
-        </div>
-
-        <fieldset>
-          <legend className="field-label">How bills are split</legend>
-          <div className="grid gap-3 sm:grid-cols-2">
-            <ChoiceCard name="mode" value="single_payer" checked={mode === "single_payer"} onChange={setMode} title="One person pays every bill">
-              Everyone else owes that person their share. The dashboard just says what you owe.
-            </ChoiceCard>
-            <ChoiceCard name="mode" value="ledger" checked={mode === "ledger"} onChange={setMode} title="Each bill type has an owner">
-              Whoever has the account fronts it, and the house ledger shows who owes whom.
-            </ChoiceCard>
-          </div>
-        </fieldset>
-        {mode === "single_payer" && (
           <div className="sm:max-w-sm">
-            <label className="field-label" htmlFor="payerId">Who pays every bill?</label>
-            <select className="field-input" id="payerId" name="payerId" value={payerId} onChange={(e) => setPayerId(e.target.value)}>
-              {c.members.map((m) => (
-                <option key={m.id} value={m.id}>
-                  {m.name}
-                </option>
-              ))}
-            </select>
-            <p className="field-hint">They own every bill type. Bills already posted keep the owner they had.</p>
+            <label className="field-label" htmlFor="timezone">Time zone</label>
+            <TimezoneSelect zones={zones} value={v.timezone} />
+            <p className="field-hint">Today&apos;s date, due-date countdowns and the reminder send time all follow it.</p>
           </div>
-        )}
-      </Group>
 
-      <Group title="Look">
-        <fieldset>
-          <legend className="field-label">Theme</legend>
-          <div className="grid gap-3 sm:grid-cols-2">
-            {THEMES.map((t) => (
-              <ThemeCard key={t} value={t} checked={theme === t} onChange={(next) => pickLook({ ...look, theme: next })} />
-            ))}
-          </div>
-        </fieldset>
-        {theme === "statement" ? (
           <fieldset>
-            <legend className="field-label">Dark mode</legend>
-            <div className="flex flex-wrap gap-x-6 gap-y-2">
-              <label className="flex min-h-9 items-center gap-2 text-sm">
-                <input type="radio" name="colorScheme" value="system" checked={look.colorScheme !== "light"} onChange={() => pickLook({ ...look, colorScheme: "system" })} className="size-4" />
-                Match each person&apos;s device
-              </label>
-              <label className="flex min-h-9 items-center gap-2 text-sm">
-                <input type="radio" name="colorScheme" value="light" checked={look.colorScheme === "light"} onChange={() => pickLook({ ...look, colorScheme: "light" })} className="size-4" />
-                Always light
-              </label>
+            <legend className="field-label">How bills are split</legend>
+            <div className="grid gap-3 sm:grid-cols-2">
+              <ChoiceCard name="mode" value="single_payer" checked={mode === "single_payer"} onChange={setMode} title="One person pays every bill">
+                Everyone else owes that person their share. The dashboard just says what you owe.
+              </ChoiceCard>
+              <ChoiceCard name="mode" value="ledger" checked={mode === "ledger"} onChange={setMode} title="Each bill type has an owner">
+                Whoever has the account fronts it, and the house ledger shows who owes whom.
+              </ChoiceCard>
             </div>
           </fieldset>
-        ) : (
-          <input type="hidden" name="colorScheme" value="light" />
-        )}
-        <p className={`max-w-[60ch] text-sm ${lookStatus.kind === "error" ? "text-unpaid" : "text-ink-muted"}`} role="status">
-          {lookStatus.kind === "saving"
-            ? "Saving…"
-            : lookStatus.kind === "saved"
-              ? `Saved. Everyone in ${householdName} sees this look now, and household email follows it too.`
-              : lookStatus.kind === "error"
-                ? lookStatus.message
-                : `The theme is for everyone in ${householdName}, and household email follows it too. It saves the moment you pick one.`}
-        </p>
-      </Group>
+          {mode === "single_payer" && (
+            <div className="sm:max-w-sm">
+              <label className="field-label" htmlFor="payerId">Who pays every bill?</label>
+              <select className="field-input" id="payerId" name="payerId" value={payerId} onChange={(e) => setPayerId(e.target.value)}>
+                {c.members.map((m) => (
+                  <option key={m.id} value={m.id}>
+                    {m.name}
+                  </option>
+                ))}
+              </select>
+              <p className="field-hint">They own every bill type. Bills already posted keep the owner they had.</p>
+            </div>
+          )}
+        </Group>
 
-      <Group title="Features">
-        <ul className="divide-y divide-line-soft">
-          {(Object.keys(FEATURES) as Feature[]).map((k) => (
-            <li key={k} className="py-3 first:pt-0 last:pb-0">
-              <label className="flex items-start gap-3">
-                <input
-                  type="checkbox"
-                  name={`feature_${k}`}
-                  checked={features[k]}
-                  onChange={(e) => setFeatures({ ...features, [k]: e.target.checked })}
-                  className="mt-1 size-4 shrink-0"
-                />
-                <span>
-                  <span className="block text-sm font-semibold">{FEATURES[k].label}</span>
-                  <span className="block max-w-[60ch] text-sm text-ink-muted">{FEATURES[k].hint}</span>
-                </span>
-              </label>
-              {k === "rent" && (
-                <fieldset disabled={!features.rent} hidden={!features.rent} className="mt-3 grid gap-4 pl-7 sm:grid-cols-3">
-                  <legend className="sr-only">Rent</legend>
-                  <div>
-                    <label className="field-label" htmlFor="monthlyRent">Monthly rent</label>
-                    <div className="flex items-center gap-1.5">
-                      <span className="figure text-ink-muted" aria-hidden="true">$</span>
-                      <input className="field-input figure" id="monthlyRent" name="monthlyRent" inputMode="decimal" defaultValue={v.monthlyRent} placeholder="0.00" autoComplete="off" />
+        <Group title="Look" open={refused} now={THEME_CARDS[theme].title}>
+          <fieldset>
+            <legend className="field-label">Theme</legend>
+            <div className="grid gap-3 sm:grid-cols-2">
+              {THEMES.map((t) => (
+                <ThemeCard key={t} value={t} checked={theme === t} onChange={(next) => pickLook({ ...look, theme: next })} />
+              ))}
+            </div>
+          </fieldset>
+          {theme === "statement" ? (
+            <fieldset>
+              <legend className="field-label">Dark mode</legend>
+              <div className="flex flex-wrap gap-x-6 gap-y-2">
+                <label className="flex min-h-9 items-center gap-2 text-sm">
+                  <input type="radio" name="colorScheme" value="system" checked={look.colorScheme !== "light"} onChange={() => pickLook({ ...look, colorScheme: "system" })} className="size-4" />
+                  Match each person&apos;s device
+                </label>
+                <label className="flex min-h-9 items-center gap-2 text-sm">
+                  <input type="radio" name="colorScheme" value="light" checked={look.colorScheme === "light"} onChange={() => pickLook({ ...look, colorScheme: "light" })} className="size-4" />
+                  Always light
+                </label>
+              </div>
+            </fieldset>
+          ) : (
+            <input type="hidden" name="colorScheme" value="light" />
+          )}
+          <p className={`max-w-[60ch] text-sm ${lookStatus.kind === "error" ? "text-unpaid" : "text-ink-muted"}`} role="status">
+            {lookStatus.kind === "saving"
+              ? "Saving…"
+              : lookStatus.kind === "saved"
+                ? `Saved. Everyone in ${householdName} sees this look now, and household email follows it too.`
+                : lookStatus.kind === "error"
+                  ? lookStatus.message
+                  : `The theme is for everyone in ${householdName}, and household email follows it too. It saves the moment you pick one.`}
+          </p>
+        </Group>
+
+        <Group title="Features" open={refused} now={(Object.keys(FEATURES) as Feature[]).filter((k) => features[k]).map((k) => FEATURES[k].label).join(", ") || "None on"}>
+          <ul className="divide-y divide-line-soft">
+            {(Object.keys(FEATURES) as Feature[]).map((k) => (
+              <li key={k} className="py-3 first:pt-0 last:pb-0">
+                <label className="flex items-start gap-3">
+                  <input
+                    type="checkbox"
+                    name={`feature_${k}`}
+                    checked={features[k]}
+                    onChange={(e) => setFeatures({ ...features, [k]: e.target.checked })}
+                    className="mt-1 size-4 shrink-0"
+                  />
+                  <span>
+                    <span className="block text-sm font-semibold">{FEATURES[k].label}</span>
+                    <span className="block max-w-[60ch] text-sm text-ink-muted">{FEATURES[k].hint}</span>
+                  </span>
+                </label>
+                {k === "rent" && (
+                  <fieldset disabled={!features.rent} hidden={!features.rent} className="mt-3 grid gap-4 pl-7 sm:grid-cols-3">
+                    <legend className="sr-only">Rent</legend>
+                    <div>
+                      <label className="field-label" htmlFor="monthlyRent">Monthly rent</label>
+                      <div className="flex items-center gap-1.5">
+                        <span className="figure text-ink-muted" aria-hidden="true">$</span>
+                        <input className="field-input figure" id="monthlyRent" name="monthlyRent" inputMode="decimal" defaultValue={v.monthlyRent} placeholder="0.00" autoComplete="off" />
+                      </div>
                     </div>
-                  </div>
-                  <div>
-                    <label className="field-label" htmlFor="leaseStart">Lease starts</label>
-                    <input className="field-input figure" id="leaseStart" name="leaseStart" type="date" defaultValue={v.leaseStart} />
-                  </div>
-                  <div>
-                    <label className="field-label" htmlFor="leaseEnd">Lease ends</label>
-                    <input className="field-input figure" id="leaseEnd" name="leaseEnd" type="date" defaultValue={v.leaseEnd} />
-                  </div>
-                  <p className="field-hint sm:col-span-3">Rent shows up on the 1st of each month of the lease in everyone&apos;s calendar feed.</p>
-                </fieldset>
-              )}
-            </li>
-          ))}
-        </ul>
-        {/* A disabled fieldset doesn't submit; keep the saved rent while the feature is off. */}
-        {!features.rent && (
-          <>
-            <input type="hidden" name="monthlyRent" value={v.monthlyRent} />
-            <input type="hidden" name="leaseStart" value={v.leaseStart} />
-            <input type="hidden" name="leaseEnd" value={v.leaseEnd} />
-          </>
-        )}
-      </Group>
-
-      <Group title="Bills">
-        <label className="flex items-start gap-3">
-          <input type="checkbox" name="askBillDate" defaultChecked={v.askBillDate} className="mt-1 size-4 shrink-0" />
-          <span>
-            <span className="block text-sm font-semibold">Ask for the statement date when posting a bill</span>
-            <span className="block max-w-[60ch] text-sm text-ink-muted">When it&apos;s off, each bill is dated the day it&apos;s posted.</span>
-          </span>
-        </label>
-        <div className="sm:max-w-48">
-          <label className="field-label" htmlFor="billsPerPage">Bills per page</label>
-          <select className="field-input figure" id="billsPerPage" name="billsPerPage" defaultValue={v.billsPerPage}>
-            {BILLS_PER_PAGE.map((n) => (
-              <option key={n} value={n}>
-                {n}
-              </option>
+                    <div>
+                      <label className="field-label" htmlFor="leaseStart">Lease starts</label>
+                      <input className="field-input figure" id="leaseStart" name="leaseStart" type="date" defaultValue={v.leaseStart} />
+                    </div>
+                    <div>
+                      <label className="field-label" htmlFor="leaseEnd">Lease ends</label>
+                      <input className="field-input figure" id="leaseEnd" name="leaseEnd" type="date" defaultValue={v.leaseEnd} />
+                    </div>
+                    <p className="field-hint sm:col-span-3">Rent shows up on the 1st of each month of the lease in everyone&apos;s calendar feed.</p>
+                  </fieldset>
+                )}
+              </li>
             ))}
-          </select>
-        </div>
-      </Group>
+          </ul>
+          {/* A disabled fieldset doesn't submit; keep the saved rent while the feature is off. */}
+          {!features.rent && (
+            <>
+              <input type="hidden" name="monthlyRent" value={v.monthlyRent} />
+              <input type="hidden" name="leaseStart" value={v.leaseStart} />
+              <input type="hidden" name="leaseEnd" value={v.leaseEnd} />
+            </>
+          )}
+        </Group>
 
-      <Group title="Reminders">
-        <label className="flex items-start gap-3">
-          <input type="checkbox" name="remindersEnabled" defaultChecked={v.remindersEnabled} onChange={(e) => setEnabled(e.target.checked)} className="mt-1 size-4" />
-          <span>
-            <span className="block text-sm font-semibold">Email reminders before bills are due</span>
-            <span className="block max-w-[60ch] text-sm text-ink-muted">Only people who still owe get one. The reminder button on each bill works either way.</span>
-          </span>
-        </label>
-
-        <fieldset disabled={!enabled} className="grid gap-4 disabled:opacity-60 sm:grid-cols-3">
-          <legend className="sr-only">Reminder schedule</legend>
-          <div>
-            <label className="field-label" htmlFor="sendHour">Send at</label>
-            <select className="field-input figure" id="sendHour" name="sendHour" defaultValue={v.sendHour} onChange={(e) => setHour(e.target.value)}>
-              {Array.from({ length: 24 }, (_, h) => (
-                <option key={h} value={h}>
-                  {hourLabel(h)}
+        <Group title="Bills" open={refused} now={`${v.askBillDate ? "Asks for the statement date" : "Dated the day they're posted"}, ${v.billsPerPage} per page`}>
+          <label className="flex items-start gap-3">
+            <input type="checkbox" name="askBillDate" defaultChecked={v.askBillDate} className="mt-1 size-4 shrink-0" />
+            <span>
+              <span className="block text-sm font-semibold">Ask for the statement date when posting a bill</span>
+              <span className="block max-w-[60ch] text-sm text-ink-muted">When it&apos;s off, each bill is dated the day it&apos;s posted.</span>
+            </span>
+          </label>
+          <div className="sm:max-w-48">
+            <label className="field-label" htmlFor="billsPerPage">Bills per page</label>
+            <select className="field-input figure" id="billsPerPage" name="billsPerPage" defaultValue={v.billsPerPage}>
+              {BILLS_PER_PAGE.map((n) => (
+                <option key={n} value={n}>
+                  {n}
                 </option>
               ))}
             </select>
           </div>
-          <DaysField id="firstReminderDays" label="Heads-up" value={v.firstReminderDays} min={1} onChange={setFirst} />
-          <DaysField id="urgentReminderDays" label="Daily from" value={v.urgentReminderDays} min={0} onChange={setUrgent} />
-        </fieldset>
-        {/* A disabled fieldset doesn't submit; keep the saved schedule when reminders are off. */}
-        {!enabled && (
-          <>
-            <input type="hidden" name="sendHour" value={hour} />
-            <input type="hidden" name="firstReminderDays" value={first} />
-            <input type="hidden" name="urgentReminderDays" value={urgent} />
-          </>
-        )}
+        </Group>
 
-        <p className="max-w-[60ch] text-sm text-ink-muted" aria-live="polite">
-          {enabled ? scheduleSentence({ first, urgent, hour, overdueEvery }) : "No reminder emails go out on their own. People can still be reminded from each bill."}
-        </p>
-        {readout}
-      </Group>
+        <Group title="Reminders" open={refused} now={enabled ? `On, around ${hourLabel(Number(hour))}` : "Off"}>
+          <label className="flex items-start gap-3">
+            <input type="checkbox" name="remindersEnabled" defaultChecked={v.remindersEnabled} onChange={(e) => setEnabled(e.target.checked)} className="mt-1 size-4" />
+            <span>
+              <span className="block text-sm font-semibold">Email reminders before bills are due</span>
+              <span className="block max-w-[60ch] text-sm text-ink-muted">Only people who still owe get one. The reminder button on each bill works either way.</span>
+            </span>
+          </label>
 
-      <Group title="Email">
-        <div className="grid gap-4 sm:grid-cols-2">
-          <div className="sm:col-span-2 sm:max-w-sm">
-            <label className="field-label" htmlFor="fromName">Sender name</label>
-            <input className="field-input" id="fromName" name="fromName" defaultValue={v.fromName} placeholder={householdName} maxLength={80} autoComplete="off" onChange={(e) => setFromName(e.target.value)} />
-            <p className="field-hint">
-              Inboxes show <span className="font-medium text-ink">{sender}</span>
-            </p>
-          </div>
-          <div>
-            <label className="field-label" htmlFor="replyTo">Reply-to address</label>
-            <input className="field-input" id="replyTo" name="replyTo" type="email" defaultValue={v.replyTo} autoComplete="off" spellCheck={false} />
-            <p className="field-hint">Where replies to household mail go. Reminders and new-bill emails reply to the person who paid the bill instead.</p>
-          </div>
-          <div>
-            <label className="field-label" htmlFor="digestEmail">Digest copies to</label>
-            <input className="field-input" id="digestEmail" name="digestEmail" type="email" defaultValue={v.digestEmail} placeholder="Nobody" autoComplete="off" spellCheck={false} />
-            <p className="field-hint">Gets a copy of new bills, reminder batches and bulk email. Each copy counts toward the daily email limit, so leave it empty unless someone reads them.</p>
-          </div>
-        </div>
-      </Group>
+          <fieldset disabled={!enabled} className="grid gap-4 disabled:opacity-60 sm:grid-cols-3">
+            <legend className="sr-only">Reminder schedule</legend>
+            <div>
+              <label className="field-label" htmlFor="sendHour">Send at</label>
+              <select className="field-input figure" id="sendHour" name="sendHour" defaultValue={v.sendHour} onChange={(e) => setHour(e.target.value)}>
+                {Array.from({ length: 24 }, (_, h) => (
+                  <option key={h} value={h}>
+                    {hourLabel(h)}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <DaysField id="firstReminderDays" label="Heads-up" value={v.firstReminderDays} min={1} onChange={setFirst} />
+            <DaysField id="urgentReminderDays" label="Daily from" value={v.urgentReminderDays} min={0} onChange={setUrgent} />
+          </fieldset>
+          {/* A disabled fieldset doesn't submit; keep the saved schedule when reminders are off. */}
+          {!enabled && (
+            <>
+              <input type="hidden" name="sendHour" value={hour} />
+              <input type="hidden" name="firstReminderDays" value={first} />
+              <input type="hidden" name="urgentReminderDays" value={urgent} />
+            </>
+          )}
 
+          <p className="max-w-[60ch] text-sm text-ink-muted" aria-live="polite">
+            {enabled ? scheduleSentence({ first, urgent, hour, overdueEvery }) : "No reminder emails go out on their own. People can still be reminded from each bill."}
+          </p>
+          {readout}
+        </Group>
+
+        <Group title="Email" open={refused} now={`Sent as ${sender}`}>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div className="sm:col-span-2 sm:max-w-sm">
+              <label className="field-label" htmlFor="fromName">Sender name</label>
+              <input className="field-input" id="fromName" name="fromName" defaultValue={v.fromName} placeholder={householdName} maxLength={80} autoComplete="off" onChange={(e) => setFromName(e.target.value)} />
+              <p className="field-hint">
+                Inboxes show <span className="font-medium text-ink">{sender}</span>
+              </p>
+            </div>
+            <div>
+              <label className="field-label" htmlFor="replyTo">Reply-to address</label>
+              <input className="field-input" id="replyTo" name="replyTo" type="email" defaultValue={v.replyTo} autoComplete="off" spellCheck={false} />
+              <p className="field-hint">Where replies to household mail go. Reminders and new-bill emails reply to the person who paid the bill instead.</p>
+            </div>
+            <div>
+              <label className="field-label" htmlFor="digestEmail">Digest copies to</label>
+              <input className="field-input" id="digestEmail" name="digestEmail" type="email" defaultValue={v.digestEmail} placeholder="Nobody" autoComplete="off" spellCheck={false} />
+              <p className="field-hint">Gets a copy of new bills, reminder batches and bulk email. Each copy counts toward the daily email limit, so leave it empty unless someone reads them.</p>
+            </div>
+          </div>
+        </Group>
+      </div>
+
+      {/* Only while there's something to save; a refused save keeps it, since the count starts over. */}
       <div
-        className={`flex items-center justify-end gap-3 border-t border-line-soft pt-5 sm:justify-start ${
-          changes > 0 ? "sticky bottom-0 z-10 -mx-4 bg-page px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 sm:-mx-5 sm:px-5" : ""
-        }`}
+        className={
+          changes > 0 || refused
+            ? "sticky bottom-0 z-10 -mx-4 flex items-center justify-end gap-3 border-t border-line-soft bg-page px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 sm:-mx-5 sm:justify-start sm:px-5"
+            : "hidden"
+        }
       >
         <span className="mr-auto text-sm text-ink-muted sm:order-last sm:mr-0" aria-live="polite">
           {changes > 0 ? <><span className="figure">{changes}</span> {changes === 1 ? "change" : "changes"} not saved yet</> : ""}
@@ -370,17 +382,31 @@ function Fields({ v, state, formAction, pending, c }: { v: Values; state: Settin
   );
 }
 
-function Group({ title, children }: { title: string; children: React.ReactNode }) {
+/**
+ * One group as a row that opens: its name, what it's set to now, and "Change". The fields stay
+ * mounted while it's closed, so one Save still sends all of them. It starts open after a refused
+ * save (the message names a field), and opens for a link to its #id.
+ */
+function Group({ title, now, open, children }: { title: string; now: string; open: boolean; children: React.ReactNode }) {
+  const ref = useRef<HTMLDetailsElement>(null);
+  const id = title.toLowerCase();
+  useEffect(() => {
+    if (ref.current && (open || window.location.hash === `#${id}`)) ref.current.open = true;
+  }, [open, id]);
   return (
-    <section id={title.toLowerCase()} aria-labelledby={`group-${title}`} className="scroll-mt-6">
-      <div className="mb-2 flex items-center gap-3">
-        <h2 id={`group-${title}`} className="eyebrow">
-          {title}
-        </h2>
-        <span className="h-px flex-1 bg-line-soft" aria-hidden="true" />
-      </div>
-      <div className="panel space-y-4 p-5">{children}</div>
-    </section>
+    <details ref={ref} id={id} className="group scroll-mt-6">
+      <summary className="flex cursor-pointer list-none items-center gap-4 px-5 py-4 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent [&::-webkit-details-marker]:hidden">
+        <span className="min-w-0 flex-1">
+          <span className="block text-sm font-semibold">{title}</span>
+          <span className="block text-sm text-ink-muted [overflow-wrap:anywhere] group-open:hidden">{now}</span>
+        </span>
+        <span className="text-sm underline decoration-line underline-offset-2">
+          <span className="group-open:hidden">Change</span>
+          <span className="hidden group-open:inline">Close</span>
+        </span>
+      </summary>
+      <div className="space-y-4 px-5 pb-5">{children}</div>
+    </details>
   );
 }
 

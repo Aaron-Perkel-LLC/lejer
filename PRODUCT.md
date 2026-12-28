@@ -61,7 +61,7 @@ Lejer records that it happened.
   the app → the owner checks each person off → a debounced thank-you receipt goes out
   (`feature_thanks`) → reminders go out ahead of the due date: a heads-up N days before, then
   urgent within M days, overdue included.
-- **Surfaces:** the dashboard (what you owe, next due, the house ledger, bills by year); the portal
+- **Surfaces:** the dashboard (what you owe, what you're owed, the house ledger); the portal
   (bills, household members and bill types, settings, bulk email); documents (lease and other
   paperwork); trends (spending per type, CSV); onboarding and a welcome tour; a household
   switcher; account; email-code login; and `/demo`.

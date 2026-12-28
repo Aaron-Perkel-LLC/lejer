@@ -398,7 +398,7 @@ with a neutral "isn't open yet" before a code is minted or sent (`lib/gate.ts`;
 an unknown email still gets a code (anyone can sign up) and the request writes nothing to
 `users`; a verified code creates the `users` row with a placeholder name from the email's
 local part, and first-timers land on onboarding (`/new`: their real name first, then
-household name, mode, the utilities the house splits, theme, timezone), which calls
+household name, mode, the utilities the house splits), which calls
 `createHousehold()` (slug from the name, `-2` and up on a collision or a reserved name; the
 picked utilities owned by the creator) and sets `ask_bill_date` from the mode, then opens the
 tour at `/{slug}/welcome`, whose finish or skip lands on the overview. A returning user goes to `next=`, else
@@ -572,16 +572,16 @@ scheduler was a GitHub Actions workflow, chosen while the project was on Hobby.)
   `/about`, `/privacy` (plain-English: what's kept, the processors, cookies, what the operator
   can see, deletion, contact; linked from the legal line, not the header) and `/login`. Its look is its own (`site.css` on
   `html[data-site]`: a drafting sheet, Archivo + Martian Mono, the four utility-locate colors;
-  DESIGN.md "Public Site"), not either household theme. `FloorPlan.tsx` is the interactive
-  sample household from `lib/demo.ts`; the sign-up form is the real `requestCode` action. The
+  DESIGN.md "Public Site"), not either household theme. The home page sets a small
+  sample overview (the demo household's figures) beside the pitch; the sign-up form is the real `requestCode` action. The
   site root has no `loading.tsx`, so `/login`'s signed-in `redirect()` is a real 307
 - `app/page.tsx` (`/{slug}`) — the overview, where every household email lands: "+ Add bill" in
   the header slot (`AddBillDialog`, the same dialog as Bills; a post lands back here), the
-  mode-aware summary strip (you owe / next due / bills on record), "Owed to you" (bills the
-  viewer fronts that are still owed, with their check-offs and Remind) and "You owe" (each open
-  share and whom to pay), both from `getOpenBills()` in one statement, then the house ledger
-  (hidden in single-payer when the viewer is the payer) and calendar subscribe buttons at the
-  foot. Paid history lives on Bills. Every page follows DESIGN.md "Page Header and Actions"
+  mode-aware totals (you owe / owed to you), "You owe" (each open share, whom to pay and when)
+  and "Owed to you" (bills the viewer fronts that are still owed, with their check-offs and
+  Remind) as plain rows, both from `getOpenBills()` in one statement, then the house ledger folded
+  into one line (absent in single-payer when the viewer is the payer). Each thing is said once:
+  no due chip or Unpaid tag on a row. Calendar subscribe buttons are on `/account`. Paid history lives on Bills. Every page follows DESIGN.md "Page Header and Actions"
 - `app/bills/` — `/bills`, posting and the archive: "+ Add bill" in the header slot opening
   `AddBillDialog` (honors `ask_bill_date`), payment checkboxes, Remind and Edit as words, the
   edit dialog while nobody has paid (Delete confirms inside it); actions in
@@ -589,7 +589,7 @@ scheduler was a GitHub Actions workflow, chosen while the project was on Hobby.)
 - `app/household/` — three pages and no sub-nav. `/household` is **Members** in the nav:
   "+ Invite" in the header slot (`InviteDialog`), "Email everyone" on the members list's rule
   for admins when bulk email is on, Edit per member (Remove confirms inside the dialog).
-  `/household/settings` (features, theme, reminders, timezone, email identity, rent, mode
+  `/household/settings` (rows that open: features, theme, reminders, timezone, email identity, rent, mode
   switch), a main-nav link of its own (`navLinks`; the nav lights only the longest matching
   link); **Utilities** come first (`settings/UtilitiesSection.tsx` at `#utilities`: the bill
   types and their owners, owner column in ledger mode; a household with none gets a "First step"
@@ -617,9 +617,9 @@ scheduler was a GitHub Actions workflow, chosen while the project was on Hobby.)
   tour →") until the member finishes the tour or dismisses the banner, both stamping
   `welcomed_at` through `finishWelcome`; the footer's "How this works" links it any time
 - `app/(app)/new/` — the onboarding wizard (`/new`) for a new user or a new household, in the
-  site's look (square choice cards for mode and theme; each theme card shows that theme's
-  `ThemeSwatch`, the same one Settings' theme cards use; `STARTER_UTILITIES` as checkbox cards,
-  each opening its emoji and fee while checked)
+  site's look: four questions (name, household name, mode and which `STARTER_UTILITIES`), nothing
+  with a sensible default. The look starts as `DEFAULT_THEME`, the browser posts its time zone, and
+  emoji and fees are set in Settings
 - `app/(app)/households/` — every household you're in, linked by URL (+ "start a new household").
   On these pages the site header's links and "Open your household" give way to a back link
   naming the household you came from ("← 7 Oak Lane", `homeHousehold()` in `lib/context.ts`)

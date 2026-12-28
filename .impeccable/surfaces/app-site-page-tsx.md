@@ -7,6 +7,10 @@ related_targets: ["app/(site)/how-it-works/page.tsx","app/(site)/about/page.tsx"
 
 # Public site (home, how it works, about)
 
+**Superseded in part, 2026-12-28.** The interactive floor plan is gone from the home page: people had
+to decode it. The hero now sets a small sample overview beside the pitch (DESIGN.md "Public Site",
+Layout). Read the plan, its lines and its motion below as history; scope, audience and claims hold.
+
 Scope: the public marketing site for signed-out visitors: `/` (the home page for everyone,
 signed in or not; households live at `/{slug}`), `/how-it-works`, `/about`. Mode: **Persuade**.
 

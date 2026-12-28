@@ -3,10 +3,7 @@ import AddBillDialog from "@/app/(household)/[household]/bills/AddBillDialog";
 import PaymentCheckboxes from "@/app/(household)/[household]/bills/PaymentCheckboxes";
 import ReminderButton from "@/app/(household)/[household]/bills/ReminderButton";
 import WelcomeBanner from "@/app/(household)/[household]/welcome/WelcomeBanner";
-import CalendarLinks from "@/app/components/CalendarLinks";
-import DueChip from "@/app/components/DueChip";
 import Flash from "@/app/components/Flash";
-import StatusTag from "@/app/components/StatusTag";
 import VenmoLink from "@/app/components/VenmoLink";
 import { DownloadIcon, EyeIcon } from "@/app/components/icons";
 import { readOnlyReason, requireUser } from "@/lib/auth";
@@ -24,13 +21,22 @@ function dayMonth(ymd: string): string {
   return new Date(Date.UTC(y, m - 1, d)).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" });
 }
 
-// The overview, where every household email lands. The header's slot holds "+ Add bill" for
-// anyone who can post. Under the summary strip come the two working lists: "Owed to you" (bills
-// the viewer fronts, with their check-offs and Remind, so an owner who was just paid back ticks
-// it here) and "You owe" (each share still open, and whom to pay). Paid history lives on Bills.
-// Single-payer: the strip says what you owe the payer (or, for the payer, what the house owes
-// them, and the ledger is hidden since it would only repeat that). Ledger mode: what you owe,
-// plus who owes whom across the house.
+/** "due Jan 2", heavier inside the household's urgent window, red once late: the row's whole status. */
+function Due({ due, today, urgentDays }: { due: string; today: string; urgentDays: number }) {
+  const days = daysBetween(today, due);
+  if (days < 0) return <span className="font-semibold text-unpaid">{days === -1 ? "1 day late" : `${-days} days late`}</span>;
+  const words = days === 0 ? "due today" : days === 1 ? "due tomorrow" : `due ${dayMonth(due)}`;
+  return days <= urgentDays ? <span className="font-semibold text-ink">{words}</span> : <>{words}</>;
+}
+
+// The overview, where every household email lands. It says each thing once: the two totals (what
+// you owe, what you're owed), then a row per open bill behind them, soonest due first, then the
+// house ledger folded into one line. The header's slot holds "+ Add bill" for anyone who can post.
+// "You owe" is each share still open and whom to pay; "Owed to you" is the bills the viewer
+// fronts, with their check-offs and Remind, so an owner who was just paid back ticks it here.
+// Paid history lives on Bills, the calendar feed on /account.
+// Single-payer: the payer sees only what they're owed (and no ledger, which would repeat it);
+// everyone else only what they owe. Ledger mode: both totals, when there's something owed back.
 export default async function Dashboard({ searchParams }: PageProps<"/[household]">) {
   const ctx = await requireUser();
   const { ok, err } = await searchParams;
@@ -43,12 +49,11 @@ export default async function Dashboard({ searchParams }: PageProps<"/[household
   const ledger = ledgerGroups([...data.pairs].sort((a, b) => mine(a) - mine(b)));
   const who = (id: number | null, name: string | null) => (id === me ? "you" : (name ?? "the house"));
   const owedToMe = data.pairs.filter((p) => p.ownerId === me);
-  const iOweTo = [...new Set(data.pairs.filter((p) => p.debtorId === me).map((p) => p.owner ?? "the house"))];
-  const names = (list: string[]) =>
-    list.length === 1 ? list[0] : list.length <= 3 ? `${list.slice(0, -1).join(", ")} and ${list.at(-1)}` : `${list.length} roommates`;
   const owedToMeTotal = Math.round(owedToMe.reduce((s, p) => s + p.amount * 100, 0)) / 100;
   const singlePayer = ctx.household.mode === "single_payer";
   const iAmPayer = singlePayer && data.ownsTypes;
+  const showOwe = !iAmPayer;
+  const showOwed = iAmPayer || owedToMeTotal > 0;
   const frozen = !ctx.demo && readOnlyReason(ctx) !== null;
   const isAdmin = ctx.membership.role === "admin";
   // The tour is offered, never forced: a strip until they take it or dismiss it (writable only).
@@ -62,20 +67,7 @@ export default async function Dashboard({ searchParams }: PageProps<"/[household
   const ownerCheck = (b: (typeof data.open)[number]) =>
     b.ownerPaid === null || b.ownerId === null ? null : { personId: b.ownerId, name: b.ownerName ?? "", paid: b.ownerPaid, isYou: b.ownerId === me };
   const oweBills = data.open.filter((b) => b.debts.some((d) => d.personId === me && !d.paid));
-  const today = new Date(`${data.today}T12:00:00Z`).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric", timeZone: "UTC" });
-  const nextDue = data.owed.nextDue;
-  // Nothing due from the viewer: the next date that matters is the soonest bill they're owed on.
-  const collect = nextDue ? null : data.collect;
-  const shownDue = nextDue?.dueDate ?? collect?.dueDate ?? null;
-  const late = shownDue ? -daysBetween(data.today, shownDue) : 0;
-  const lateText = late === 1 ? "1 day late" : `${late} days late`;
   const urgentDays = ctx.household.urgentReminderDays;
-  const sectionRule = (label: string) => (
-    <div className="mb-2 flex items-center gap-3">
-      <span className="eyebrow">{label}</span>
-      <span className="h-px flex-1 bg-line-soft" aria-hidden="true" />
-    </div>
-  );
   const pdfLinks = (pdfPath: string | null, typeName: string) => {
     const href = pdfPath ? fileHref(pdfPath) : null;
     return (
@@ -99,7 +91,6 @@ export default async function Dashboard({ searchParams }: PageProps<"/[household
         <div>
           <span className="eyebrow mb-1">{ctx.household.name}</span>
           <h1 className="page-title">Hi, {ctx.user.name}</h1>
-          <p className="text-sm text-ink-muted">As of {today}</p>
         </div>
         {postable.length > 0 && (
           <AddBillDialog types={postable} splitterCount={data.splitterCount} askBillDate={ctx.household.askBillDate} back="overview" inviteHref={isAdmin && !ctx.demo ? householdPath(ctx.household, "/household") : null} />
@@ -139,127 +130,80 @@ export default async function Dashboard({ searchParams }: PageProps<"/[household
         </div>
       )}
 
-      <div className="panel panel-primary mb-8 grid divide-y divide-line-soft sm:grid-cols-3 sm:divide-x sm:divide-y-0">
-        <div className="px-5 py-4">
-          {iAmPayer ? (
-            <>
-              <span className="eyebrow mb-1">Owed to you</span>
-              <div className="figure text-[1.7rem] font-semibold leading-tight">${money(owedToMeTotal)}</div>
-              <div className="mt-0.5 text-xs text-ink-muted">
-                {owedToMe.length ? `from ${names(owedToMe.map((p) => p.debtor))}` : "everyone's paid you back"}
-              </div>
-            </>
-          ) : (
-            <>
-              <span className="eyebrow mb-1">You owe</span>
-              <div className="figure text-[1.7rem] font-semibold leading-tight">${money(data.owed.amount)}</div>
-              <div className="mt-0.5 text-xs text-ink-muted">
-                {!ctx.membership.splitsBills
-                  ? "you don't split bills here"
-                  : data.owed.billIds.length
-                    ? `to ${names(iOweTo)}, across ${data.owed.billIds.length} unpaid ${data.owed.billIds.length === 1 ? "bill" : "bills"}`
-                    : "all settled up"}
-              </div>
-              {/* Ledger mode: an owner is owed too, and that belongs in the first answer. */}
-              {owedToMeTotal > 0 && (
-                <div className="mt-1.5 text-xs text-ink-muted">
-                  and you&apos;re owed <span className="figure font-semibold text-ink">${money(owedToMeTotal)}</span> from {names(owedToMe.map((p) => p.debtor))}
-                </div>
-              )}
-            </>
-          )}
-        </div>
-        <div className="px-5 py-4">
-          <span className="eyebrow mb-1">Next due</span>
-          <div className={`figure text-[1.7rem] font-semibold leading-tight ${shownDue ? "" : "text-ink-muted"}`}>{shownDue ? dayMonth(shownDue) : "None"}</div>
-          <div className="mt-0.5 text-xs text-ink-muted">
-            {nextDue ? (
-              <>
-                {nextDue.typeName}
-                {late > 0 && (
-                  <>
-                    {" "}
-                    · <span className="font-semibold text-unpaid">{lateText}</span>
-                  </>
-                )}
-              </>
-            ) : collect ? (
-              <>
-                {collect.typeName} · {names(collect.debtors)} {collect.debtors.length === 1 ? "hasn't" : "haven't"} paid you
-                {late > 0 && (
-                  <>
-                    , <span className="font-semibold text-unpaid">{lateText}</span>
-                  </>
-                )}
-              </>
-            ) : (
-              "nothing due from you"
+      <div className={`panel panel-primary mb-6 grid ${showOwe && showOwed ? "grid-cols-2 divide-x divide-line-soft" : ""}`}>
+        {showOwe && (
+          <div className="px-5 py-4">
+            <div className="text-sm">You owe</div>
+            <div className="figure text-[1.7rem] font-semibold leading-tight">${money(data.owed.amount)}</div>
+            {data.owed.amount === 0 && (
+              <div className="mt-0.5 text-xs text-ink-muted">{ctx.membership.splitsBills ? "all settled up" : "you don't split bills here"}</div>
             )}
           </div>
-        </div>
-        <div className="px-5 py-4">
-          <span className="eyebrow mb-1">Bills on record</span>
-          <div className="figure text-[1.7rem] font-semibold leading-tight">{data.totalBills}</div>
-          <div className="mt-0.5 text-xs text-ink-muted">{data.totalBills ? "in this household" : "none posted yet"}</div>
-        </div>
+        )}
+        {showOwed && (
+          <div className="px-5 py-4">
+            <div className="text-sm">Owed to you</div>
+            <div className="figure text-[1.7rem] font-semibold leading-tight">${money(owedToMeTotal)}</div>
+            {owedToMeTotal === 0 && <div className="mt-0.5 text-xs text-ink-muted">everyone&apos;s paid you back</div>}
+          </div>
+        )}
       </div>
 
+      {oweBills.length > 0 && (
+        <section className="mb-6" aria-labelledby="you-owe">
+          <h2 id="you-owe" className="mb-2 font-semibold">You owe</h2>
+          <ul className="panel divide-y divide-line-soft">
+            {oweBills.map((bill) => (
+              <li key={bill.id} className="flex flex-wrap items-center gap-x-3 gap-y-2 px-5 py-3.5">
+                {/* The basis sends the Venmo button to its own line on a phone instead of squeezing the name. */}
+                <div className="min-w-0 flex-1 basis-40">
+                  <div className="font-medium">
+                    {bill.typeEmoji ? `${bill.typeEmoji} ` : ""}{bill.typeName}
+                  </div>
+                  <div className="text-sm text-ink-muted">
+                    to {bill.ownerName ?? "the house"}, <Due due={bill.dueDate} today={data.today} urgentDays={urgentDays} />
+                  </div>
+                </div>
+                <div className="figure font-semibold">${money(bill.perPersonCost)}</div>
+                <div className="ml-auto flex gap-1.5 empty:hidden">
+                  {pdfLinks(bill.pdfPath, bill.typeName)}
+                  <VenmoLink bill={bill} />
+                </div>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
       {owedBills.length > 0 && (
-        <section className="mb-8">
-          {sectionRule(checkoff ? "Your bills" : "Owed to you")}
-          <div className="panel overflow-x-auto">
-            <table className="data-table table-stack table-stack-owes">
-              <thead>
-                <tr>
-                  <th>Bill</th>
-                  <th>Due</th>
-                  <th>Status</th>
-                  <th>{checkoff ? "Payments" : "Paid back"}</th>
-                  <th className="num">Amount</th>
-                  <th className="num">
-                    <span className="sr-only">Actions</span>
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
-                {owedBills.map((bill) => {
-                  const label = `${bill.typeName}, ${dayMonth(bill.billDate)}`;
-                  const stillOwed = bill.debts.some((d) => !d.paid);
-                  return (
-                    <tr key={bill.id}>
-                      <td className="cell-bill">
-                        <div className="font-medium">
-                          {bill.typeEmoji ? `${bill.typeEmoji} ` : ""}{bill.typeName}
-                        </div>
-                        <div className="figure text-xs text-ink-muted">{dayMonth(bill.billDate)}</div>
-                      </td>
-                      <td className="cell-due">
-                        <DueChip due={bill.dueDate} paid={false} today={data.today} urgentDays={urgentDays} />
-                      </td>
-                      <td className="cell-status">
-                        <StatusTag paid={false} overdue={bill.dueDate < data.today} />
-                        {!stillOwed && bill.ownerPaid === false && <div className="mt-1 text-xs text-ink-muted">Everyone&apos;s paid you back</div>}
-                      </td>
-                      <td className="cell-owes">
-                        <span className="eyebrow mb-1.5 sm:hidden">{checkoff ? "Payments" : "Paid back to you"}</span>
-                        <PaymentCheckboxes billId={bill.id} billLabel={label} debts={bill.debts} owner={ownerCheck(bill)} canEdit={!frozen && !ctx.demo} />
-                      </td>
-                      <td className="num cell-amount">
-                        <div className="figure font-medium">${money(bill.total)}</div>
-                        <div className="figure text-xs text-ink-muted">${money(bill.perPersonCost)} ea</div>
-                      </td>
-                      <td className="num cell-actions">
-                        <div className="flex justify-end gap-1.5">
-                          {pdfLinks(bill.pdfPath, bill.typeName)}
-                          {!frozen && stillOwed && <ReminderButton billId={bill.id} typeName={bill.typeName} />}
-                        </div>
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
+        <section className="mb-6" aria-labelledby="owed-to-you">
+          <h2 id="owed-to-you" className="mb-2 font-semibold">{checkoff ? "Your bills" : "Owed to you"}</h2>
+          <ul className="panel divide-y divide-line-soft">
+            {owedBills.map((bill) => {
+              const stillOwed = bill.debts.some((d) => !d.paid);
+              return (
+                <li key={bill.id} className="flex flex-wrap items-center gap-x-6 gap-y-1.5 px-5 py-3.5">
+                  <div className="min-w-0 flex-1">
+                    <div className="font-medium">
+                      {bill.typeEmoji ? `${bill.typeEmoji} ` : ""}{bill.typeName}
+                    </div>
+                    <div className="text-sm text-ink-muted">
+                      <span className="figure">${money(bill.perPersonCost)}</span> each, <Due due={bill.dueDate} today={data.today} urgentDays={urgentDays} />
+                    </div>
+                    {!stillOwed && bill.ownerPaid === false && <div className="text-sm text-ink-muted">Everyone&apos;s paid you back</div>}
+                  </div>
+                  {/* Under the bill on a phone, beside it from sm: who has paid back, one box each. */}
+                  <div className="order-last basis-full sm:order-none sm:basis-auto">
+                    <PaymentCheckboxes billId={bill.id} billLabel={`${bill.typeName}, ${dayMonth(bill.billDate)}`} debts={bill.debts} owner={ownerCheck(bill)} canEdit={!frozen && !ctx.demo} />
+                  </div>
+                  <div className="flex gap-1.5">
+                    {pdfLinks(bill.pdfPath, bill.typeName)}
+                    {!frozen && stillOwed && <ReminderButton billId={bill.id} typeName={bill.typeName} />}
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
           {/* A bill's owner here is the viewer, so its username is theirs: offer it until it's saved. */}
           {!ctx.demo && !frozen && owedBills[0].ownerVenmo === null && (
             <p className="mt-2 text-xs text-ink-muted">
@@ -273,72 +217,17 @@ export default async function Dashboard({ searchParams }: PageProps<"/[household
         </section>
       )}
 
-      {oweBills.length > 0 && (
-        <section className="mb-8">
-          {sectionRule("You owe")}
-          <div className="panel overflow-x-auto">
-            <table className="data-table table-stack table-stack-owes">
-              <thead>
-                <tr>
-                  <th>Bill</th>
-                  <th>Due</th>
-                  <th>Status</th>
-                  <th className="num">Your share</th>
-                  <th className="num">
-                    <span className="sr-only">Actions</span>
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
-                {oweBills.map((bill) => (
-                  <tr key={bill.id}>
-                    <td className="cell-bill">
-                      <div className="font-medium">
-                        {bill.typeEmoji ? `${bill.typeEmoji} ` : ""}{bill.typeName}
-                      </div>
-                      <div className="figure text-xs text-ink-muted">
-                        {dayMonth(bill.billDate)} · pay {bill.ownerName ?? "the house"}
-                      </div>
-                    </td>
-                    <td className="cell-due">
-                      <DueChip due={bill.dueDate} paid={false} today={data.today} urgentDays={urgentDays} />
-                    </td>
-                    <td className="cell-status">
-                      <StatusTag paid={false} overdue={bill.dueDate < data.today} />
-                    </td>
-                    <td className="num cell-amount">
-                      <div className="figure font-medium">${money(bill.perPersonCost)}</div>
-                      <div className="figure text-xs text-ink-muted">of ${money(bill.total)}</div>
-                    </td>
-                    <td className="num cell-actions">
-                      <div className="flex justify-end gap-1.5">
-                        {pdfLinks(bill.pdfPath, bill.typeName)}
-                        <VenmoLink bill={bill} />
-                      </div>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </section>
-      )}
-
       {owedBills.length === 0 && oweBills.length === 0 && (
-        <div className="panel mb-8 px-5 py-6 text-center text-sm text-ink-muted">
+        <div className="panel mb-6 px-5 py-6 text-center text-sm text-ink-muted">
           {data.totalBills ? "Nothing open for you. Everything you owe or are owed is settled." : "No bills yet."}
         </div>
       )}
 
-      {!iAmPayer && (
-        <section className="mb-8">
-          <div className="mb-2 flex items-center gap-3">
-            <span className="eyebrow">The house ledger</span>
-            <span className="h-px flex-1 bg-line-soft" aria-hidden="true" />
-          </div>
-          {ledger.length === 0 ? (
-            <div className="panel px-5 py-4 text-sm text-ink-muted">Everyone&rsquo;s settled up. Nothing owed in the house.</div>
-          ) : (
+      {/* The rest of the house: folded, since the viewer's own part is already above. */}
+      {!iAmPayer && ledger.length > 0 && (
+        <details className="mb-6">
+          <summary className="cursor-pointer py-1 text-sm font-medium">Who owes whom in the whole house</summary>
+          <div className="mt-2">
             <div className="panel divide-y divide-line-soft">
               {ledger.map((g) => (
                 <div key={g.rows.map((p) => `${p.debtorId}->${p.ownerId ?? `house-${p.owner}`}`).join(",")} className="px-5 py-2.5 text-sm">
@@ -368,21 +257,9 @@ export default async function Dashboard({ searchParams }: PageProps<"/[household
                 </div>
               ))}
             </div>
-          )}
-        </section>
-      )}
-
-      <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 border-t border-line-soft pt-4 text-sm text-ink-muted">
-        <Link href={householdPath(ctx.household, "/bills")} className="underline decoration-line underline-offset-2 hover:text-ink">
-          Every bill, paid ones too, is on Bills
-        </Link>
-        {data.calendarToken && (
-          <div className="flex flex-wrap items-center gap-2">
-            <span>Due dates in your calendar:</span>
-            <CalendarLinks token={data.calendarToken} />
           </div>
-        )}
-      </div>
+        </details>
+      )}
     </main>
   );
 }

@@ -26,7 +26,7 @@ export default function HowItWorks() {
           <h2 className="s-h2 sr-only" id="steps-title">
             The monthly cycle
           </h2>
-          <p className="fp-sample s-steps-note">The examples use the sample household from the home page: Robin, Jordan, Casey and Morgan.</p>
+          <p className="s-steps-note">The examples use the demo household: Robin, Jordan, Casey and Morgan.</p>
           <ol className="s-steps">
             <li>
               <div>
@@ -172,8 +172,8 @@ export default function HowItWorks() {
               <dd>A chart of each bill month by month, and a CSV of the whole history whenever you want it.</dd>
             </div>
             <div>
-              <dt>Two looks for your house</dt>
-              <dd>A crisp bank-statement style with a dark mode, or a warm peach one with a striped awning. Your house picks.</dd>
+              <dt>Four looks for your house</dt>
+              <dd>A drafting sheet, a bank statement with a dark mode, a warm peach or a quiet linen. Your house picks.</dd>
             </div>
             <div>
               <dt>More than one household</dt>
