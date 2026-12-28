@@ -42,6 +42,7 @@ export interface Bill {
   typeEmoji: string | null;
   ownerId: number | null; // the bill's owner (snapshotted at post time): who the debtors pay back
   ownerName: string | null; // FORMER_MEMBER once that owner has been removed
+  ownerVenmo: string | null; // the owner's Venmo username, for the debtors' pay link (lib/venmo.ts)
   billDate: string;
   dueDate: string;
   total: number;
@@ -111,7 +112,7 @@ const statusCase = (tx: Tx) => tx`CASE
 
 const billSelect = (tx: Tx) => tx`
   SELECT b.id, b.type_id AS "typeId", t.name AS "typeName", t.emoji AS "typeEmoji",
-         b.owner_id AS "ownerId", ${ownerLabel(tx)} AS "ownerName",
+         b.owner_id AS "ownerId", ${ownerLabel(tx)} AS "ownerName", ou.venmo AS "ownerVenmo",
          b.bill_date AS "billDate", b.due_date AS "dueDate", b.total,
          b.per_person_cost AS "perPersonCost", b.status, b.pdf_path AS "pdfPath",
          au.name AS "addedByName", b.total - b.fee AS amount, b.fee, b.shares,

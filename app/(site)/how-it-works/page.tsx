@@ -80,7 +80,8 @@ export default function HowItWorks() {
                 <h3 className="s-h3">People pay however they like</h3>
                 <p className="s-prose">
                   Venmo, cash, a bank transfer, a burrito. {BRAND.name} never moves money and never asks for a card or a bank
-                  login. It only records that the money changed hands.
+                  login. It only records that the money changed hands. If the
+                  person you owe adds a Venmo username, you get a link with the amount filled in.
                 </p>
               </div>
             </li>

@@ -10,22 +10,23 @@ import { listMyCalendarTokens } from "@/lib/households";
 import { calendarLinks } from "@/lib/ics";
 import { BRAND } from "@/lib/brand";
 import { CATEGORY_LABEL, MEMBER_CATEGORIES, USER_CATEGORIES, getUserMutedKinds } from "@/lib/unsubscribe";
-import { resetCalendarLink, updateMailPrefs, updateMyName, updateSiteMailPrefs } from "./actions";
+import { getUserVenmo, venmoProfileUrl } from "@/lib/venmo";
+import { resetCalendarLink, updateMailPrefs, updateMyName, updateMyVenmo, updateSiteMailPrefs } from "./actions";
 
 export const metadata: Metadata = { title: "Account" };
 
 const LINE = "s-btn s-btn-sm s-btn-line";
 
-// You, across households: your name, which household emails you get, and your calendar link in
+// You, across households: your name, your Venmo username (for pay links), which household emails you get, and your calendar link in
 // each household you've joined.
 // In the public site's look (SiteShell): this page belongs to no household.
 export default async function AccountPage({ searchParams }: PageProps<"/account">) {
   const user = await getSessionUser();
   if (!user) redirect("/login");
   const { ok, err } = await searchParams;
-  const [households, { tokens, muted }] = await Promise.all([
+  const [households, { tokens, muted, venmo }] = await Promise.all([
     getMyHouseholds(),
-    withUser(user.id, async (tx) => ({ tokens: await listMyCalendarTokens(tx, user.id), muted: await getUserMutedKinds(tx, user.id) })),
+    withUser(user.id, async (tx) => ({ tokens: await listMyCalendarTokens(tx, user.id), muted: await getUserMutedKinds(tx, user.id), venmo: await getUserVenmo(tx, user.id) })),
   ]);
   const label = (c: keyof typeof CATEGORY_LABEL) => CATEGORY_LABEL[c][0].toUpperCase() + CATEGORY_LABEL[c].slice(1);
   const calendars = households.flatMap((h) => {
@@ -47,6 +48,27 @@ export default async function AccountPage({ searchParams }: PageProps<"/account"
             <SubmitButton className="s-btn" pendingLabel="Saving…">Save</SubmitButton>
           </div>
           <p className="s-hint">Shown to everyone in every household you&apos;re in.</p>
+        </div>
+      </form>
+
+      <form action={updateMyVenmo} className="s-form">
+        <div className="s-field">
+          <label className="s-label" htmlFor="venmo">Venmo username</label>
+          <div className="s-signup-row">
+            <input className="s-input" id="venmo" name="venmo" defaultValue={venmo ?? ""} placeholder="@username" maxLength={80} autoCapitalize="none" autoCorrect="off" spellCheck={false} aria-describedby="venmo-hint" />
+            <SubmitButton className="s-btn" pendingLabel="Saving…">Save</SubmitButton>
+          </div>
+          <p className="s-hint" id="venmo-hint">
+            Optional. Anyone who owes you on a bill gets a link that opens Venmo with the amount filled in.
+            {venmo && (
+              <>
+                {" "}
+                <a className="s-link" href={venmoProfileUrl(venmo)} target="_blank" rel="noopener noreferrer">
+                  Check that @{venmo} is you
+                </a>
+              </>
+            )}
+          </p>
         </div>
       </form>
 

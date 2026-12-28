@@ -1,7 +1,7 @@
 import { BRAND, appUrl } from "../lib/brand";
 import { householdPath } from "../lib/paths";
 import type { Theme } from "../lib/types";
-import { ButtonLink, Eyebrow, Heading, Paragraph, Rows, Shell, type UnsubscribeLink, longDate, money, nameList } from "./Shell";
+import { ActionLinks, Eyebrow, Heading, Paragraph, Rows, Shell, type UnsubscribeLink, longDate, money, nameList } from "./Shell";
 
 // Sent when a bill is posted, 10 minutes later (lib/notices.ts), to the joined debtors and the
 // owner. Owner-aware: debtors are told what they owe and who to pay; the owner is told who owes
@@ -23,6 +23,8 @@ export interface NewBillProps {
   perPersonCost: number;
   dueDate: string;
   ownerName: string | null;
+  /** Opens Venmo with the owner, the share and a note filled in; only for a debtor whose owner saved a username. */
+  payUrl?: string | null;
   postedByName: string;
   isOwner: boolean;
   debtorNames: string[];
@@ -75,9 +77,11 @@ export default function NewBill(p: NewBillProps) {
           { label: "Due", value: due },
         ]}
       />
-      <ButtonLink theme={p.theme} href={appUrl(householdPath({ slug: p.householdSlug }))}>
-        {p.hasPdf ? "See the bill and the statement" : `Open ${p.householdName}`}
-      </ButtonLink>
+      <ActionLinks
+        theme={p.theme}
+        pay={p.payUrl ? { href: p.payUrl, label: `Pay $${money(p.perPersonCost)} on Venmo` } : null}
+        open={{ href: appUrl(householdPath({ slug: p.householdSlug })), label: p.hasPdf ? "See the bill and the statement" : `Open ${p.householdName}` }}
+      />
     </Shell>
   );
 }
