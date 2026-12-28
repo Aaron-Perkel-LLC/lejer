@@ -15,7 +15,7 @@ export default function Signup({ id, demo = true }: { id: string; demo?: boolean
       <div className="s-signup-row">
         <input className="s-input" type="email" id={id} name="email" autoComplete="email" placeholder="you@example.com" required />
         <SubmitButton className="s-btn" pendingLabel="Sending code…">
-          Sign in
+          Get started
         </SubmitButton>
       </div>
       <p className="s-hint">

@@ -52,9 +52,9 @@ export default function Home() {
             Every house bill, split and on the record.
           </h1>
           <p className="s-lede">
-            Whoever gets the bill posts it with the statement. Everyone sees their share, gets a
-            reminder before it&apos;s due, and checks it off once they&apos;ve paid. Free, with no
-            ads and no card, and it never moves money.
+            Whoever gets the bill posts it with the statement. Everyone sees their share and gets
+            a reminder before it&apos;s due, and whoever paid the bill checks them off once
+            they&apos;ve paid their share. Free, with no ads and no card, and it never moves money.
           </p>
           <Signup id="hero-email" />
         </div>

@@ -101,7 +101,7 @@ export default async function Dashboard({ searchParams }: PageProps<"/[household
           <p className="text-sm text-ink-muted">As of {today}</p>
         </div>
         {postable.length > 0 && (
-          <AddBillDialog types={postable} splitterCount={data.splitterCount} askBillDate={ctx.household.askBillDate} back="overview" />
+          <AddBillDialog types={postable} splitterCount={data.splitterCount} askBillDate={ctx.household.askBillDate} back="overview" inviteHref={isAdmin && !ctx.demo ? householdPath(ctx.household, "/household") : null} />
         )}
       </header>
       <Flash ok={ok} err={err} />
