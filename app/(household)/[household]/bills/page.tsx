@@ -56,7 +56,7 @@ export default async function BillsPage({ searchParams }: PageProps<"/[household
           <h1 className="page-title">Bills</h1>
         </div>
         {postable.length > 0 && (
-          <AddBillDialog types={postable} splitterCount={data.splitters.length} askBillDate={ctx.household.askBillDate} back="bills" />
+          <AddBillDialog types={postable} splitterCount={data.splitters.length} askBillDate={ctx.household.askBillDate} back="bills" inviteHref={isAdmin && !ctx.demo ? householdPath(ctx.household, "/household") : null} />
         )}
       </header>
       <Flash ok={sp.ok} err={sp.err} />

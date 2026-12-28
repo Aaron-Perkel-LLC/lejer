@@ -760,7 +760,9 @@ and for the import script.
   one-line explanations), the utilities the house splits, theme, timezone → `createHousehold()`
   (owner role, one transaction: household + admin membership + the picked utilities) → the
   welcome tour → the overview, which says "Next step: invite your roommates" while the creator
-  is the only member. **Utilities in onboarding** (2026-10-13): Gas, Electric, Internet and Water
+  is the only member. While one person splits bills, "+ Add bill" warns that the bill won't be
+  split and that later roommates won't owe on it, with a link to Members for admins; a pending
+  invite already counts as a splitter. **Utilities in onboarding** (2026-10-13): Gas, Electric, Internet and Water
   (`STARTER_UTILITIES` in `lib/households.ts`), each checked, with its emoji (changeable,
   clearable) and a processing fee defaulting to 0; unchecking all is allowed, and the overview's
   "First step" then points at Settings → Utilities as before. All are owned by the creator, the

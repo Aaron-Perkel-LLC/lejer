@@ -99,7 +99,7 @@ export default function BillFields({
             </span>
           </>
         ) : (
-          <span>Enter the amount to see each share{shares > 0 ? ` (split ${shares} ways)` : ""}.</span>
+          <span>Enter the amount to see each share{shares > 1 ? ` (split ${shares} ways)` : ""}.</span>
         )}
       </p>
 
