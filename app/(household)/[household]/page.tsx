@@ -7,6 +7,7 @@ import CalendarLinks from "@/app/components/CalendarLinks";
 import DueChip from "@/app/components/DueChip";
 import Flash from "@/app/components/Flash";
 import StatusTag from "@/app/components/StatusTag";
+import VenmoLink from "@/app/components/VenmoLink";
 import { DownloadIcon, EyeIcon } from "@/app/components/icons";
 import { readOnlyReason, requireUser } from "@/lib/auth";
 import { ledgerGroups } from "@/lib/bills";
@@ -259,6 +260,16 @@ export default async function Dashboard({ searchParams }: PageProps<"/[household
               </tbody>
             </table>
           </div>
+          {/* A bill's owner here is the viewer, so its username is theirs: offer it until it's saved. */}
+          {!ctx.demo && !frozen && owedBills[0].ownerVenmo === null && (
+            <p className="mt-2 text-xs text-ink-muted">
+              Paid back on Venmo?{" "}
+              <Link href="/account" className="underline decoration-line underline-offset-2 hover:text-ink">
+                Add your username
+              </Link>{" "}
+              and roommates get a link with the amount filled in.
+            </p>
+          )}
         </section>
       )}
 
@@ -266,7 +277,7 @@ export default async function Dashboard({ searchParams }: PageProps<"/[household
         <section className="mb-8">
           {sectionRule("You owe")}
           <div className="panel overflow-x-auto">
-            <table className="data-table table-stack table-stack-bills">
+            <table className="data-table table-stack table-stack-owes">
               <thead>
                 <tr>
                   <th>Bill</th>
@@ -300,7 +311,10 @@ export default async function Dashboard({ searchParams }: PageProps<"/[household
                       <div className="figure text-xs text-ink-muted">of ${money(bill.total)}</div>
                     </td>
                     <td className="num cell-actions">
-                      <div className="flex justify-end gap-1.5">{pdfLinks(bill.pdfPath, bill.typeName)}</div>
+                      <div className="flex justify-end gap-1.5">
+                        {pdfLinks(bill.pdfPath, bill.typeName)}
+                        <VenmoLink bill={bill} />
+                      </div>
                     </td>
                   </tr>
                 ))}

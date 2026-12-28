@@ -34,7 +34,7 @@ export default function Privacy() {
           <ol className="s-notes s-notes-plain">
             <li>
               <h3 className="s-h3">Your account.</h3>
-              <p>Your email address, which is how you sign in, and the name you give your household.</p>
+              <p>Your email address, which is how you sign in, and the name you give your household. If you add a Venmo username, the people who owe you see it in their pay links.</p>
             </li>
             <li>
               <h3 className="s-h3">Your household&apos;s records.</h3>

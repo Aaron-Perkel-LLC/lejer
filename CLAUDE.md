@@ -37,7 +37,7 @@ change only by migration.
 the survey itself is the standalone PHP in `survey/`, hosted separately and outside both gates).
 Read it before deciding features, onboarding or the name. In short: 64% would use it, and
 the yeses come from people who feel the hassle. Two-thirds are single-payer households. The
-top request, Venmo/Zelle pay links (81%), doesn't exist yet. "Who owes whom", calendar, phone
+top request, Venmo/Zelle pay links (81%), is built for Venmo (0020; Zelle has no link to open). "Who owes whom", calendar, phone
 and PDFs land, and email reminders rank lower (38%). Trends, rent and documents are niche.
 One person asked for settling debts across three or more people. The name averaged 2.86/5.
 
@@ -301,7 +301,7 @@ Tables (all tenant tables carry `household_id`; children also have composite FKs
   deletion (`deletion_requested_at`, `deletion_requested_by`, `delete_after`, 0009; a household is
   never requested and marked at once)
 - `users` (`email` citext unique = login identity, `name`, `muted_kinds` the operator's mail
-  categories they turned off, 0016) — global
+  categories they turned off, 0016; `venmo` their Venmo username or NULL, 0020) — global
 - `memberships` (`household_id`, `user_id`, `role` `admin`|`member`, `splits_bills`,
   `welcomed_at`, `invited_by`, `joined_at` NULL until first sign-in, `calendar_token` 32 random
   bytes base64url, unique, generated on insert, reset with `SET calendar_token = DEFAULT`,
@@ -353,6 +353,11 @@ a net figure as the primary number.
 SQL aliases snake_case to camelCase (`per_person_cost AS perPersonCost`); bill queries
 join `bill_types` and the bill's owner/poster memberships so each `Bill` carries
 `typeName`/`typeEmoji`/`ownerId`/`ownerName`/`addedByName`.
+
+**Pay links** (0020, `lib/venmo.ts`, ARCHITECTURE.md §3 "Pay links"): `Bill.ownerVenmo` is the
+bill's owner's Venmo username, set on `/account`; with one, each debtor gets a prefilled `venmoPayUrl()`
+link on the overview's "You owe" (`VenmoLink`) and in new-bill and reminder emails. Only a link:
+checking off stays the owner's.
 
 **Fixing a posted bill** (0005, ARCHITECTURE.md §3). Posting queues the new-bill email on the
 bill row (`lib/notices.ts`, `NOTICE_DELAY_MINUTES` = 10 in `lib/notice-delay.ts`); the cron
@@ -650,7 +655,7 @@ scheduler was a GitHub Actions workflow, chosen while the project was on Hobby.)
   is operator-only (never a member; see `SUPERADMIN_EMAILS` under Configuration), so
   `homePath()` is `/admin` for it. Service updates only (no postal address in the footer, so
   nothing promotional)
-- `app/(app)/account/` — your name (all households) and a calendar link per joined household
+- `app/(app)/account/` — your name and Venmo username (all households) and a calendar link per joined household
   (Sign out is in the footer); `Flash site`, `CopyField`, `CalendarLinks` and `TimezoneSelect` take site classes
   through props
 - `app/(site)/login/` — the code flow in the site's look, since most sign-ins start at the
@@ -802,7 +807,7 @@ The domain uselejer.com and the GitHub repo are already connected to the Vercel 
 (`resend._domainkey` DKIM, the `send.` subdomain's MX + SPF, `_dmarc`) go in beside them and
 must never replace the root MX or the root SPF TXT. DMARC is `"v=DMARC1; p=none;"` with no
 `rua`, deliberately (no aggregate reports wanted; added 2026-10-13).
-`main` carries 0001–0019 and 0021 (applied 2026-12-28). After every new migration, run
+`main` carries 0001–0021 (0020 and 0021 applied 2026-12-28). After every new migration, run
 `DATABASE_URL_ADMIN=<main owner URL> npm run migrate` (Node's `--env-file` never overrides a
 variable already set, so the explicit one wins over `.env.local`'s dev URL; the owner URL comes
 from `neonctl connection-string --branch main --role-name neondb_owner`, minus

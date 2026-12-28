@@ -202,6 +202,23 @@ export function ButtonLink({ theme, href, children }: { theme: Theme; href: stri
   );
 }
 
+/**
+ * A bill email's way onward: the household, or, for a debtor with a pay link, Venmo as the button
+ * and the household as a plain link under it. One button either way.
+ */
+export function ActionLinks({ theme, pay, open }: { theme: Theme; pay: { href: string; label: string } | null; open: { href: string; label: string } }) {
+  if (!pay) return <ButtonLink theme={theme} href={open.href}>{open.label}</ButtonLink>;
+  return (
+    <>
+      <ButtonLink theme={theme} href={pay.href}>{pay.label}</ButtonLink>
+      <Paragraph theme={theme} muted top>
+        <Link href={open.href} style={{ color: palette(theme).accent, textDecoration: "underline" }}>
+          {open.label}
+        </Link>
+      </Paragraph>
+    </>
+  );
+}
 
 /** Ruled label/value rows, the email cousin of the site's .data-table. */
 export function Rows({ theme, rows }: { theme: Theme; rows: { label: string; value: string; strong?: boolean; urgent?: boolean; paid?: boolean }[] }) {

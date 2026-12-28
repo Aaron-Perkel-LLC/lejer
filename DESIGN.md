@@ -933,7 +933,7 @@ different place on every page):
 - **Adding always opens the shared Dialog.** No inline disclosure that pushes a list down,
   no always-open form. The dialog's footer has Cancel and the primary.
 - **Row actions are words, last on the row, in one order:** Remind, then Edit (small default
-  buttons, the same at every width). Icons only for View and Download, which carry their
+  buttons, the same at every width); on a share you owe, Pay on Venmo. Icons only for View and Download, which carry their
   aria-label and title. Destroying something lives in its Edit dialog's footer, on the left,
   and confirms inside that dialog (below).
 - **Copy names the place the action lives**, so the cursor path is predictable: an owner who

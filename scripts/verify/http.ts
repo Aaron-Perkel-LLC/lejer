@@ -374,6 +374,13 @@ async function gatedSuite(r: Results, owner: Sql, server: Server, id: (file: str
   res = await formPost("/account", sitePrefs, { on: "updates" }, gMember);
   r.check("…and ticking it turns updates back on", res.status === 303 && (await userMuted()).length === 0);
 
+  const venmoAction = id("app/(app)/account/actions.ts", "updateMyVenmo");
+  res = await formPost("/account", venmoAction, { venmo: "not a name" }, gMember);
+  r.check("a bad Venmo username → ?err=, nothing saved", res.status === 303 && (loc(res).searchParams.get("err") ?? "").includes("Venmo username") && (await owner<{ v: string | null }[]>`SELECT venmo AS v FROM users WHERE id = ${g.member.userId}`)[0].v === null, loc(res).search);
+  res = await formPost("/account", venmoAction, { venmo: "@verify-pat" }, gMember);
+  pg = await page("/account", gMember);
+  r.check("a good one is saved without the @ and the page links to its profile", res.status === 303 && pg.html.includes('value="verify-pat"') && pg.html.includes("https://venmo.com/u/verify-pat"), loc(res).search);
+
   r.section("http: launch gate: sign-in and invites");
   const loginForm = (actionName: string, fields: Record<string, string>) => formPost("/login", id("app/(site)/login/actions.ts", actionName), fields, "");
   const stranger = email("gated-no");

@@ -5,6 +5,7 @@ import type { Tx } from "@/lib/db";
 import type { SendMailArgs } from "@/lib/mail";
 import { daysBetween } from "@/lib/time";
 import type { Household } from "@/lib/types";
+import { venmoPayUrl } from "@/lib/venmo";
 
 // Who gets a reminder today (ARCHITECTURE.md §8), shared by the cron tick and the CLI. For each
 // unpaid debt row of a member who has joined, with `days` = due date minus the household's today:
@@ -41,6 +42,7 @@ export interface DueReminder {
   dueDate: string;
   ownerName: string | null;
   ownerEmail: string | null;
+  ownerVenmo: string | null;
   level: ReminderLevel;
 }
 
@@ -51,7 +53,7 @@ export async function dueReminders(tx: Tx, h: Household, today: string): Promise
     SELECT * FROM (
       SELECT 'share' AS kind, b.id AS "billId", d.person_id AS "personId", u.name, u.email,
              t.name AS "typeName", b.total, b.per_person_cost AS "perPersonCost", b.due_date AS "dueDate",
-             ou.name AS "ownerName", ou.email AS "ownerEmail"
+             ou.name AS "ownerName", ou.email AS "ownerEmail", ou.venmo AS "ownerVenmo"
       FROM bill_debts d
       JOIN bills b ON b.id = d.bill_id
       JOIN bill_types t ON t.id = b.type_id
@@ -63,7 +65,7 @@ export async function dueReminders(tx: Tx, h: Household, today: string): Promise
         AND b.due_date <= ${horizon}
       UNION ALL
       SELECT 'provider' AS kind, b.id, b.owner_id, u.name, u.email,
-             t.name, b.total, b.per_person_cost, b.due_date, NULL, NULL
+             t.name, b.total, b.per_person_cost, b.due_date, NULL, NULL, NULL
       FROM bills b
       JOIN bill_types t ON t.id = b.type_id
       JOIN memberships m ON m.id = b.owner_id
@@ -99,6 +101,7 @@ export function reminderMessage(h: Household, r: DueReminder): Omit<SendMailArgs
       perPersonCost: r.perPersonCost,
       dueDate: r.dueDate,
       ownerName: r.ownerName, // null for a removed owner: no "pay a former member"
+      payUrl: r.ownerVenmo ? venmoPayUrl(r.ownerVenmo, r) : null,
       urgent: r.level !== "heads_up",
       overdue: r.level === "overdue",
       provider: r.kind === "provider",
