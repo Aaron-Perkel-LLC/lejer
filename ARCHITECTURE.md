@@ -508,7 +508,7 @@ counts and its people, every person with their address and households, totals, t
 today's email against the ceilings and by kind, recent failed sends, the last eight weeks of
 sign-ups, the launch waitlist, and the last cron tick per household with its outcome; plus
 three writes, deleting a user, deleting a household (below) and the operator's note. Since
-2026-10-18 it is five sections (`AdminSections.tsx`: Overview, Households, People, Email,
+2026-10-18 it is sections (`AdminSections.tsx`: Overview, Visitors (0021, below), Households, People, Email,
 Waitlist; a sticky list beside the content, the open one in the hash) with sortable tables
 whose rows open in place, modelled on the Catamount Sublets admin; the earlier page was one
 long list of facts. It is for whoever is in
@@ -652,6 +652,29 @@ the intent. A missing GUC yields NULL on both sides → zero rows, zero writes (
 
 `users` and `login_codes` have no RLS: login happens before any household is known, and those
 queries are keyed by the email being verified. `withUser` sets only `app.user_id`.
+
+### Visit counts (0021, decided 2026-12-28)
+
+`/admin`'s Visitors section answers one question: do people come and leave, or never come. It
+counts signed-out visitors on the public pages (home, how it works, about, privacy, the demo as
+one page, sign in, and the code step), in our own database rather than an analytics service, so
+no visitor data goes to another company and there is nothing extra to pay for.
+
+- **Reported by the browser.** `VisitBeacon` (in `SiteShell`, and in `AppShell` for the demo)
+  posts the page and the linking site to `/api/visit`. Counting in `proxy.ts` would have counted
+  Next's prefetches and every crawler; robots that do run scripts are dropped by user agent.
+  Signed-in people never send it.
+- **One visitor a day, no cookie.** `visits.visitor` is an HMAC of address and browser under a
+  random key for that UTC day (`visit_salts`). The hourly tick deletes the key once the day is
+  over (`purgeVisits`), so old rows can't be tied to a person or to each other. The price is that
+  someone back on another day counts again, which the page says.
+- **Bounds.** Only listed pages, a `source` limited to host-like words, 20,000 rows a day, rows
+  deleted after 13 months. `/privacy` states all of this; change them together.
+- "Households started" is `admin_households()`'s creation dates, so a deleted household drops out.
+- Counting is a write per page view, and a visit can wake Neon (§10): steady traffic spread over
+  the whole day is what would use up the free plan's CU-hours.
+
+The `visits` suite covers the counting, the figures and the purge; `http` covers the endpoint.
 
 ### Roles on Neon
 
@@ -1259,7 +1282,7 @@ CU-hours), so instead each household gets a **delayed nudge**:
 | Service | Free limits | First thing we'd hit |
 |---|---|---|
 | **Vercel Hobby** | 4 h active CPU, 1 M invocations, 360 GB-h memory, 100 GB fast transfer / month; crons once per day; one seat; non-commercial use only | Moot since 2026-10-12: the project is on the Aaron Perkel LLC **Pro** team (crons every minute, commercial use), which is what lets the hourly tick be a Vercel Cron Job (§8). Compute is nowhere near; one Blob-backed PDF stream per view is the heaviest path. |
-| **Neon Free** | 0.5 GB storage, 100 CU-hours / month, autosuspend after 5 min, up to 2 CU, 5 GB egress | **CU-hours** if anything pings more often than hourly: the hourly tick keeps compute awake ~5–6 min per hour at 0.25 CU ≈ 18 CU-h / month; interactive use adds little. Never schedule minute-level pings. Expect a 0.5–1 s cold start on the first request after idle. |
+| **Neon Free** | 0.5 GB storage, 100 CU-hours / month, autosuspend after 5 min, up to 2 CU, 5 GB egress | **CU-hours** if anything pings more often than hourly (signed-out visits count too since 0021, §4 "Visit counts"): the hourly tick keeps compute awake ~5–6 min per hour at 0.25 CU ≈ 18 CU-h / month; interactive use adds little. Never schedule minute-level pings. Expect a 0.5–1 s cold start on the first request after idle. |
 | **Vercel Queues** (beta, per operation, regional pricing; Pro is usage-based) | No free tier on Pro to speak of; each wake-up (§8) is a send, a notify, a receive and a delete, five or so operations per bill posted | Nothing: a household posts a few bills a month. The hourly tick is still the fallback, so a Queues outage costs minutes, not mail. |
 | **Vercel Blob (Hobby)** | 1 GB storage (pooled with other Hobby usage), modest operation counts; exceeding locks Blob for 30 days | Years away: ~300 KB per bill PDF → ~3,000 PDFs. Documents (25 MB cap each) are the only way to burn it quickly. |
 | **Resend Pro** (since 2026-10-18; Free was 3,000 / month and **100 / day**) | 50,000 / month, no daily cap, 2 requests / second | Nothing a real month does. The app keeps its own daily ceilings (`lib/mail-limits.ts`: 1,500, with the cron at 1,200, bulk and operator mail at 1,000, sign-in codes at 300) as safety valves against a runaway bug, and the admin page shows the month against the 50,000. The 2 req/s rate limit is why operator sends are paced 600 ms apart. |

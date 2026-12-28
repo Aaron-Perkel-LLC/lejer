@@ -2,13 +2,15 @@ import type { Metadata } from "next";
 import { type AdminHousehold, FAILURE_DAYS, loadAdmin } from "@/lib/admin";
 import { BRAND } from "@/lib/brand";
 import { requireSuperadmin } from "@/lib/superadmin";
+import { VISIT_PAGES, isVisitPage } from "@/lib/visit-pages";
 import { deleteHouseholdAction, deleteUserAction, sendOperatorNoteAction } from "./actions";
 import AdminSections from "./AdminSections";
 import { count, fmtDate } from "./format";
 import type { HouseholdDto, PersonDto, WaitlistDto } from "./types";
 
 // The operator's page (ARCHITECTURE.md §4 "Cross-household reads for the operator"), in
-// sections (AdminSections.tsx): an overview of the service and what needs attention, every
+// sections (AdminSections.tsx): an overview of the service and what needs attention, visits to the
+// public pages, every
 // household and every person as sortable tables whose rows open to their facts and their
 // delete, the compose form for a note about the service with its audience picked in place and
 // the mail log beneath it, and the launch waitlist. Everything is loaded once here
@@ -80,6 +82,7 @@ export default async function AdminPage({ searchParams }: PageProps<"/admin">) {
         today={v.today}
         failures={v.failures.map((f) => ({ sentAt: iso(f.sentAt)!, kind: f.kind, householdName: f.householdName }))}
         weekly={v.weekly}
+        visits={{ ...v.visits, pages: v.visits.pages.map((p) => ({ label: isVisitPage(p.page) ? VISIT_PAGES[p.page] : p.page, visitors: p.visitors })) }}
         budget={v.budget}
         failureDays={FAILURE_DAYS}
         contactEmail={BRAND.contactEmail}

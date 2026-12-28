@@ -3,6 +3,7 @@ import Link from "next/link";
 import DeletionBanner from "@/app/components/DeletionBanner";
 import LegalLine from "@/app/components/LegalLine";
 import Nav from "@/app/components/Nav";
+import VisitBeacon from "@/app/components/VisitBeacon";
 import { signOut, switchAccount } from "@/app/(site)/login/actions";
 import { themeFaces } from "@/app/theme-fonts";
 import { BRAND } from "@/lib/brand";
@@ -110,6 +111,7 @@ export default async function AppShell({
           </div>
           <LegalLine className="mt-3 text-xs text-ink-muted" linkClassName="hover:text-ink hover:underline underline-offset-2" />
         </footer>
+        {ctx?.demo && !user && <VisitBeacon />}
       </body>
     </html>
   );
