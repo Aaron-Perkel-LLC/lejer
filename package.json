@@ -17,27 +17,27 @@
   "dependencies": {
     "@react-email/components": "^1.0.12",
     "@vercel/blob": "^2.8.1",
-    "@vercel/queue": "^0.12.0",
-    "chart.js": "^4.5.1",
+    "@vercel/queue": "^0.12.1",
+    "chart.js": "^4.6.4",
     "jose": "^6.2.12",
-    "next": "16.5.1",
-    "postgres": "^4.3.0",
+    "next": "16.5.3",
+    "postgres": "^4.4.0",
     "react": "19.3.1",
     "react-dom": "19.3.1",
-    "resend": "^6.32.1"
+    "resend": "^6.51.2"
   },
   "devDependencies": {
     "@tailwindcss/postcss": "^4",
     "@types/node": "^20",
     "@types/react": "^19",
     "@types/react-dom": "^19",
-    "@vercel/config": "^0.16.0",
-    "mysql2": "^3.24.6",
-    "playwright-core": "^1.64.0",
-    "react-email": "^6.11.1",
+    "@vercel/config": "^0.16.5",
+    "mysql2": "^3.27.0",
+    "playwright-core": "^1.66.1",
+    "react-email": "^6.11.23",
     "tailwindcss": "^4",
     "tsx": "^4.23.15",
-    "typescript": "^7.0.2"
+    "typescript": "^7.1.2"
   },
   "overrides": {
     "@vercel/cli-config": {
